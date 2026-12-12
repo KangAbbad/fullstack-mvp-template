@@ -1,0 +1,122 @@
+{
+  "updatedAt": "2026-12-12T14:19:35.517Z",
+  "total": 21,
+  "passed": 21,
+  "failed": 0,
+  "tp": 11,
+  "fp": 0,
+  "tn": 10,
+  "fn": 0,
+  "precision": 1,
+  "recall": 1,
+  "falsePositiveRate": 0,
+  "passRate": 1,
+  "byCategory": {
+    "negative": {
+      "total": 5,
+      "passed": 5,
+      "failed": 0,
+      "tp": 0,
+      "fp": 0,
+      "tn": 5,
+      "fn": 0,
+      "precision": 1,
+      "recall": 1,
+      "falsePositiveRate": 0,
+      "passRate": 1
+    },
+    "positive": {
+      "total": 11,
+      "passed": 11,
+      "failed": 0,
+      "tp": 11,
+      "fp": 0,
+      "tn": 0,
+      "fn": 0,
+      "precision": 1,
+      "recall": 1,
+      "falsePositiveRate": 0,
+      "passRate": 1
+    },
+    "repo": {
+      "total": 5,
+      "passed": 5,
+      "failed": 0,
+      "tp": 0,
+      "fp": 0,
+      "tn": 5,
+      "fn": 0,
+      "precision": 1,
+      "recall": 1,
+      "falsePositiveRate": 0,
+      "passRate": 1
+    }
+  },
+  "byRule": {
+    "agents-layout": {
+      "total": 4,
+      "passed": 4,
+      "failed": 0,
+      "tp": 2,
+      "fp": 0,
+      "tn": 2,
+      "fn": 0,
+      "precision": 1,
+      "recall": 1,
+      "falsePositiveRate": 0,
+      "passRate": 1
+    },
+    "cli-zero-plugin-coupling": {
+      "total": 4,
+      "passed": 4,
+      "failed": 0,
+      "tp": 2,
+      "fp": 0,
+      "tn": 2,
+      "fn": 0,
+      "precision": 1,
+      "recall": 1,
+      "falsePositiveRate": 0,
+      "passRate": 1
+    },
+    "drizzle-journal-parity": {
+      "total": 4,
+      "passed": 4,
+      "failed": 0,
+      "tp": 2,
+      "fp": 0,
+      "tn": 2,
+      "fn": 0,
+      "precision": 1,
+      "recall": 1,
+      "falsePositiveRate": 0,
+      "passRate": 1
+    },
+    "project-context-invariants": {
+      "total": 5,
+      "passed": 5,
+      "failed": 0,
+      "tp": 3,
+      "fp": 0,
+      "tn": 2,
+      "fn": 0,
+      "precision": 1,
+      "recall": 1,
+      "falsePositiveRate": 0,
+      "passRate": 1
+    },
+    "web-env-isolation": {
+      "total": 4,
+      "passed": 4,
+      "failed": 0,
+      "tp": 2,
+      "fp": 0,
+      "tn": 2,
+      "fn": 0,
+      "precision": 1,
+      "recall": 1,
+      "falsePositiveRate": 0,
+      "passRate": 1
+    }
+  }
+}
