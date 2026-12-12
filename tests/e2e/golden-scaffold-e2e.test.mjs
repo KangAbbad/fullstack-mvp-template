@@ -68,7 +68,7 @@ describe("golden-path scaffold E2E verification", () => {
         ],
         {
           cwd: ROOT,
-          env: { STARTER_SKIP_PLUGINS: "1" },
+          env: {},
         },
       );
 

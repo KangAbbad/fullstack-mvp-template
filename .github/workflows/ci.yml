@@ -39,7 +39,6 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     outputs:
-      plugin: ${{ steps.filter.outputs.plugin }}
       starter: ${{ steps.filter.outputs.starter }}
       docs: ${{ steps.filter.outputs.docs }}
     steps:
@@ -51,10 +50,6 @@ jobs:
         id: filter
         with:
           filters: |
-            plugin:
-              - 'plugin/**'
-              - 'evals/**'
-              - 'scripts/eval-skills.mjs'
             starter:
               - 'bin/**'
               - 'template/**'
@@ -66,8 +61,6 @@ jobs:
               - 'README.md'
               - 'docs/**'
               - 'template/docs/**'
-              - 'plugin/rules/**'
-              - 'plugin/skills/**'
               - 'scripts/**'
               - 'tests/lint-docs.test.mjs'
               - 'package.json'
@@ -95,30 +88,6 @@ jobs:
         run: |
           npm run lint:docs
           npm run test:docs
-
-  plugin-tests:
-    name: Plugin Tests
-    needs: changes
-    if: >-
-      needs.changes.outputs.plugin == 'true' ||
-      github.ref == 'refs/heads/main' ||
-      github.base_ref == 'main'
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    steps:
-      - name: Checkout repository
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-
-      - name: Setup Node.js
-        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
-        with:
-          node-version: 24
-
-      - name: Run plugin tests
-        run: node --test plugin/tests/*.test.mjs
-
-      - name: Run guard evals
-        run: npm run eval:guards
 
   cli-smoke:
     name: CLI Smoke Tests

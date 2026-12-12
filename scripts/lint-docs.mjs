@@ -10,9 +10,6 @@ const SCAN_TARGETS = [
   'template/README.md',
   'template/docs',
   'template/.agents/rules/project-context.md',
-  'plugin/README.md',
-  'plugin/rules',
-  'plugin/skills',
 ]
 
 const DOMAIN_LEAK_PATTERNS = [

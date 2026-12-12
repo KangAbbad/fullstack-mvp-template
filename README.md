@@ -1,31 +1,12 @@
-# fullstack-mvp
+# fullstack-mvp-template
 
-App-agnostic fullstack MVP starter built on **React 19 + TanStack Start + Hono + Drizzle ORM + Cloudflare Workers (Hyperdrive + R2) + Supabase (Auth & PostgreSQL) + Tailwind CSS v4 + shadcn/ui**, paired with the [fullstack-mvp-kit](https://github.com/KangAbbad/fullstack-mvp/tree/main/plugin) Antigravity Plugin (rules, skills, `tactile-design`, and deterministic safety hooks).
+App-agnostic fullstack MVP starter built on **React 19 + TanStack Start + Hono + Drizzle ORM + Cloudflare Workers (Hyperdrive + R2) + Supabase (Auth & PostgreSQL) + Tailwind CSS v4 + shadcn/ui**.
 
 Suitable for any fullstack web application: SaaS products, marketplaces, public portals, internal tools, or admin dashboards.
 
-> **Note:** The `fullstack-mvp-kit` Antigravity plugin is developed in [`plugin/`](./plugin) inside this monorepo (see [`plugin/README.md`](./plugin/README.md)).
+> **Note:** This repository holds only the scaffolding CLI and project template. Antigravity rules, skills, and hooks are distributed separately and are not installed by this CLI.
 
 ## Quick Start
-
-### Step 0 (Automatic): Required Antigravity Plugins
-
-When scaffolding, the CLI automatically ensures the required Antigravity plugins — **`fullstack-mvp-kit`** (including `tactile-design`) and **`antislop`** — are installed in `~/.gemini/config/plugins/`.
-
-You can also install or update them explicitly (`plugin/` + `antislop` → `~/.gemini/config/plugins/`):
-
-```bash
-bunx github:KangAbbad/fullstack-mvp install-plugin
-bunx github:KangAbbad/fullstack-mvp update-plugin --check --all
-bunx github:KangAbbad/fullstack-mvp update-plugin --all
-```
-
-Manual `agy` fallback for Antigravity:
-
-```bash
-agy plugin install https://github.com/KangAbbad/fullstack-mvp/tree/main/plugin
-agy plugin install https://github.com/miqdadbadjuber/anti-slop
-```
 
 ### Step 1 (Optional): Create a Custom `shadcn/ui` Preset
 
@@ -37,31 +18,30 @@ Pick your preferred package manager:
 
 ```bash
 # Bun (recommended)
-bunx github:KangAbbad/fullstack-mvp my-app
+bunx github:KangAbbad/fullstack-mvp-template my-app
 
 # pnpm
-pnpm dlx github:KangAbbad/fullstack-mvp my-app
+pnpm dlx github:KangAbbad/fullstack-mvp-template my-app
 
 # npm
-npx github:KangAbbad/fullstack-mvp my-app
+npx github:KangAbbad/fullstack-mvp-template my-app
 ```
 
-_(For private GitHub repositories, use `git+ssh://git@github.com/KangAbbad/fullstack-mvp.git` instead of `github:...`.)_
+_(For private GitHub repositories, use `git+ssh://git@github.com/KangAbbad/fullstack-mvp-template.git` instead of `github:...`.)_
 
 The CLI detects your package manager from the invoking command (`bunx` → `bun`, `pnpm dlx` → `pnpm`, `npx` → `npm`) and walks you through optional setup (`shadcn/ui` theme preset, Supabase Staging/Production project IDs, and global Antigravity MCP registration). Run `doctor` first if you want to verify local tools before creating a project:
 
 ```bash
-bunx github:KangAbbad/fullstack-mvp doctor
+bunx github:KangAbbad/fullstack-mvp-template doctor
 ```
 
 #### CLI Subcommands
 
 | Subcommand                         | Purpose                                                                                              |
 | :--------------------------------- | :--------------------------------------------------------------------------------------------------- |
-| `<project-dir>` (default)          | Scaffold a new project, install required Antigravity plugins, and configure MCP                      |
+| `<project-dir>` (default)          | Scaffold a new project and configure MCP                      |
 | `doctor`                           | Check local tools (`node >= 22`, package manager, `git`, `gh`, `wrangler`, `agy`) with install hints |
 | `sync-mcp [target-dir]`            | Register or update project MCP servers in `~/.gemini/config/mcp_config.json` without editing JSON    |
-| `install-plugin` / `update-plugin` | Install or update `fullstack-mvp-kit` and `antislop` in `~/.gemini/config/plugins/`                  |
 | `sync-infra [target-dir]`          | Refresh CI/CD, lint, and setup scripts in an existing project                                        |
 
 #### CLI Options & Flags
@@ -70,7 +50,7 @@ bunx github:KangAbbad/fullstack-mvp doctor
 | :---------------- | :--------------------------------- | :------------ | :---------------------------------------------------------------------------------------------------- |
 | `--pm`            | `bun` \| `pnpm` \| `npm`           | Auto-detected | Force a specific package manager (`--pm bun` or `--pm=bun`)                                           |
 | `--locale`        | `id` \| `en`                       | `id`          | Set initial `APP_LOCALE` / `APP_TIMEZONE` (`id` → `id-ID` / `Asia/Jakarta`, `en` → `en-US` / `UTC`)   |
-| `--type`          | `dashboard` \| `saas` \| `minimal` | `dashboard`   | Record starter archetype in `.agents/rules/project-context.md` and the initial `mvp-bootstrap` prompt |
+| `--type`          | `dashboard` \| `saas` \| `minimal` | `dashboard`   | Record starter archetype in `.agents/rules/project-context.md` and the initial starter prompt |
 | `--yes`           | `-y`                               | `false`       | Non-interactive mode (accept defaults without prompting)                                              |
 | `--no-global-mcp` | -                                  | `false`       | Skip registering project MCP servers into `~/.gemini/config/mcp_config.json`                          |
 | `--help`          | `-h`                               | `false`       | Print CLI usage and options                                                                           |
@@ -79,24 +59,20 @@ Examples:
 
 ```bash
 # Check local prerequisites (Node >= 22, package manager, git, gh, wrangler, agy)
-bunx github:KangAbbad/fullstack-mvp doctor
+bunx github:KangAbbad/fullstack-mvp-template doctor
 
 # Register or update Supabase/Cloudflare MCP servers in ~/.gemini/config/mcp_config.json
-bunx github:KangAbbad/fullstack-mvp sync-mcp . --stg-ref <STAGING_PROJECT_ID>
+bunx github:KangAbbad/fullstack-mvp-template sync-mcp . --stg-ref <STAGING_PROJECT_ID>
 
 # Non-interactive English SaaS scaffold without modifying global MCP config
-bunx github:KangAbbad/fullstack-mvp my-saas --locale en --type saas --yes --no-global-mcp
+bunx github:KangAbbad/fullstack-mvp-template my-saas --locale en --type saas --yes --no-global-mcp
 
 # Inspect all CLI options
-bunx github:KangAbbad/fullstack-mvp --help
-
-# Check or update installed plugins from GitHub
-bunx github:KangAbbad/fullstack-mvp update-plugin --check --all
-bunx github:KangAbbad/fullstack-mvp update-plugin --all
+bunx github:KangAbbad/fullstack-mvp-template --help
 
 # Sync infrastructure files into an existing downstream project
-bunx github:KangAbbad/fullstack-mvp sync-infra ../my-app --dry-run
-bunx github:KangAbbad/fullstack-mvp sync-infra ../my-app
+bunx github:KangAbbad/fullstack-mvp-template sync-infra ../my-app --dry-run
+bunx github:KangAbbad/fullstack-mvp-template sync-infra ../my-app
 ```
 
 #### Syncing Infrastructure in Existing Projects (`sync-infra`)
@@ -111,11 +87,11 @@ For CI or scripted runs, you can also pass `SHADCN_PRESET`, `SUPABASE_STG_REF`, 
 
 ### Step 3: Connect MCP & Start Building in Antigravity
 
-1. Open the generated folder in **Antigravity**. (If you skipped Supabase IDs during scaffolding, run `bunx github:KangAbbad/fullstack-mvp sync-mcp` inside the project once your Supabase project is ready.)
+1. Open the generated folder in **Antigravity**. (If you skipped Supabase IDs during scaffolding, run `bunx github:KangAbbad/fullstack-mvp-template sync-mcp` inside the project once your Supabase project is ready.)
 2. Authenticate the project's MCP servers once (`cloudflare-<app>` and `supabase-<app>-*`):
    - **Antigravity App:** Open **Customizations → Installed → MCP Servers** and click **Authenticate**.
    - **Antigravity IDE:** Open **Additional Options (`...`) → MCP Servers → Manage MCP Servers**.
-3. Paste the starter prompt printed at the end of the CLI and describe your app idea. The bundled `mvp-bootstrap` skill will adapt the routing/layout to your app type, then guide brainstorming, `/strategy-handoff-breakdown`, `/swarm` execution, live staging verification, and production release.
+3. Paste the starter prompt printed at the end of the CLI and describe your app idea so the routing and layout can be adapted to your app type.
 
 ### Step 4: Configure Environment & Run Locally
 

@@ -72,7 +72,7 @@ done
 should_lint_docs=0
 for file in "${staged_files[@]}"; do
   case "$file" in
-    README.md|docs/*|template/docs/*|plugin/rules/*|plugin/skills/*|scripts/lint-docs.mjs|*.md)
+    README.md|docs/*|template/docs/*|scripts/lint-docs.mjs|*.md)
       should_lint_docs=1
       break
       ;;
