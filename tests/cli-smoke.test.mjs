@@ -637,7 +637,7 @@ describe("bin/cli.mjs syntax and scaffolding smoke tests", () => {
       0,
       `doctor exited ${res.status}:\n${res.stdout}\n${res.stderr}`,
     );
-    assert.match(res.stdout, /fullstack-mvp doctor/);
+    assert.match(res.stdout, /fullstack-mvp-template doctor/);
     assert.match(res.stdout, /node/);
     assert.match(res.stdout, /npm/);
     assert.match(res.stdout, /git/);

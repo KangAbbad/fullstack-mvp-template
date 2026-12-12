@@ -849,7 +849,7 @@ function runSyncInfra({ dir, dryRun }) {
   ];
 
   console.log("");
-  console.log(c.boldCyan("fullstack-mvp sync-infra"));
+  console.log(c.boldCyan("fullstack-mvp-template sync-infra"));
   console.log(
     `${c.cyan("→")} Target: ${c.bold(targetDir)} ${c.dim(`(slug: ${slug}, pm: ${pm}${dryRun ? ", dry-run" : ""})`)}`,
   );
@@ -1032,7 +1032,7 @@ function printDoctorReport(checks, { compact = false } = {}) {
   }
 
   console.log("");
-  console.log(c.boldCyan("fullstack-mvp doctor"));
+  console.log(c.boldCyan("fullstack-mvp-template doctor"));
   console.log("");
   for (const item of checks) {
     const icon = item.ok ? c.green("✓") : c.yellow("!");
@@ -1161,7 +1161,7 @@ async function runSyncMcp({
   const needsProdPrompt = !prodRefFlag && !envProdRef;
 
   console.log("");
-  console.log(c.boldCyan("fullstack-mvp sync-mcp"));
+  console.log(c.boldCyan("fullstack-mvp-template sync-mcp"));
 
   if (isTTY && (needsStgPrompt || needsProdPrompt)) {
     const rl = createInterface({
@@ -1381,7 +1381,7 @@ async function main() {
           );
         } else {
           console.log(
-            `  ${c.dim("Skipped — connect them later anytime with: fullstack-mvp sync-mcp")}`,
+            `  ${c.dim("Skipped — connect them later anytime with: fullstack-mvp-template sync-mcp")}`,
           );
         }
       } else {
@@ -1517,12 +1517,12 @@ async function main() {
     }
     if (!stgRef) {
       console.log(
-        `  ${c.dim(`- supabase-${slug}-stg (skipped — run "fullstack-mvp sync-mcp" once you have your Supabase ID, then click Authenticate in Antigravity)`)}`,
+        `  ${c.dim(`- supabase-${slug}-stg (skipped — run "fullstack-mvp-template sync-mcp" once you have your Supabase ID, then click Authenticate in Antigravity)`)}`,
       );
     }
     if (!prodRef) {
       console.log(
-        `  ${c.dim(`- supabase-${slug}-prod (skipped — run "fullstack-mvp sync-mcp" once you have your Supabase ID, then click Authenticate in Antigravity)`)}`,
+        `  ${c.dim(`- supabase-${slug}-prod (skipped — run "fullstack-mvp-template sync-mcp" once you have your Supabase ID, then click Authenticate in Antigravity)`)}`,
       );
     }
 
