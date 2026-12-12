@@ -54,6 +54,8 @@ jobs:
               - 'bin/**'
               - 'template/**'
               - 'tests/**'
+              - 'evals/**'
+              - 'scripts/eval-context.mjs'
               - 'package.json'
               - '.github/actions/**'
               - '.github/workflows/**'
@@ -104,6 +106,9 @@ jobs:
 
       - name: Run CLI smoke tests
         run: node --test tests/*.test.mjs
+
+      - name: Run template invariant evals
+        run: npm run eval:template
 
   template-quality-gate:
     name: Template Lint, Typecheck, Test, Build

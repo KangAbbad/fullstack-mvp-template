@@ -37,23 +37,23 @@ bunx github:KangAbbad/fullstack-mvp-template doctor
 
 #### CLI Subcommands
 
-| Subcommand                         | Purpose                                                                                              |
-| :--------------------------------- | :--------------------------------------------------------------------------------------------------- |
-| `<project-dir>` (default)          | Scaffold a new project and configure MCP                      |
-| `doctor`                           | Check local tools (`node >= 22`, package manager, `git`, `gh`, `wrangler`, `agy`) with install hints |
-| `sync-mcp [target-dir]`            | Register or update project MCP servers in `~/.gemini/config/mcp_config.json` without editing JSON    |
-| `sync-infra [target-dir]`          | Refresh CI/CD, lint, and setup scripts in an existing project                                        |
+| Subcommand                | Purpose                                                                                              |
+| :------------------------ | :--------------------------------------------------------------------------------------------------- |
+| `<project-dir>` (default) | Scaffold a new project and configure MCP                                                             |
+| `doctor`                  | Check local tools (`node >= 22`, package manager, `git`, `gh`, `wrangler`, `agy`) with install hints |
+| `sync-mcp [target-dir]`   | Register or update project MCP servers in `~/.gemini/config/mcp_config.json` without editing JSON    |
+| `sync-infra [target-dir]` | Refresh CI/CD, lint, and setup scripts in an existing project                                        |
 
 #### CLI Options & Flags
 
-| Flag              | Values / Alias                     | Default       | Purpose                                                                                               |
-| :---------------- | :--------------------------------- | :------------ | :---------------------------------------------------------------------------------------------------- |
-| `--pm`            | `bun` \| `pnpm` \| `npm`           | Auto-detected | Force a specific package manager (`--pm bun` or `--pm=bun`)                                           |
-| `--locale`        | `id` \| `en`                       | `id`          | Set initial `APP_LOCALE` / `APP_TIMEZONE` (`id` → `id-ID` / `Asia/Jakarta`, `en` → `en-US` / `UTC`)   |
-| `--type`          | `dashboard` \| `saas` \| `minimal` | `dashboard`   | Record starter archetype in `.agents/rules/project-context.md` and the initial starter prompt |
-| `--yes`           | `-y`                               | `false`       | Non-interactive mode (accept defaults without prompting)                                              |
-| `--no-global-mcp` | -                                  | `false`       | Skip registering project MCP servers into `~/.gemini/config/mcp_config.json`                          |
-| `--help`          | `-h`                               | `false`       | Print CLI usage and options                                                                           |
+| Flag              | Values / Alias                     | Default       | Purpose                                                                                             |
+| :---------------- | :--------------------------------- | :------------ | :-------------------------------------------------------------------------------------------------- |
+| `--pm`            | `bun` \| `pnpm` \| `npm`           | Auto-detected | Force a specific package manager (`--pm bun` or `--pm=bun`)                                         |
+| `--locale`        | `id` \| `en`                       | `id`          | Set initial `APP_LOCALE` / `APP_TIMEZONE` (`id` → `id-ID` / `Asia/Jakarta`, `en` → `en-US` / `UTC`) |
+| `--type`          | `dashboard` \| `saas` \| `minimal` | `dashboard`   | Record starter archetype in `.agents/rules/project-context.md` and the initial starter prompt       |
+| `--yes`           | `-y`                               | `false`       | Non-interactive mode (accept defaults without prompting)                                            |
+| `--no-global-mcp` | -                                  | `false`       | Skip registering project MCP servers into `~/.gemini/config/mcp_config.json`                        |
+| `--help`          | `-h`                               | `false`       | Print CLI usage and options                                                                         |
 
 Examples:
 
@@ -131,3 +131,10 @@ flowchart LR
 ```
 
 For runtime details, ADR links, and common local/staging fixes, see [`template/docs/ARCHITECTURE.md`](./template/docs/ARCHITECTURE.md) and [`template/docs/TROUBLESHOOTING.md`](./template/docs/TROUBLESHOOTING.md).
+
+## Repository Evals
+
+Two evaluation layers guard template invariants and agent-context rules (see [`evals/README.md`](./evals/README.md)):
+
+- **`npm run eval:template`** (CI, offline): runs deterministic invariant checks and enforces the regression gate in `evals/baseline.json`.
+- **`npm run eval:context`** (local only): invokes the local `agy` CLI to check responses against `template/.agents/rules/project-context.md` (supports `--case <id>`). Not run in GitHub Actions CI.
