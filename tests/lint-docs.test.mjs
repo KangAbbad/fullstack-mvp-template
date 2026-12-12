@@ -209,9 +209,6 @@ describe('scripts/lint-docs.mjs', () => {
       'template/README.md',
       'template/docs/arch.md',
       'template/.agents/rules/project-context.md',
-      'plugin/README.md',
-      'plugin/rules/rule.md',
-      'plugin/skills/my-skill/SKILL.md',
     ]
     for (const rel of expectedRootFiles) {
       const full = join(rootDir, rel)

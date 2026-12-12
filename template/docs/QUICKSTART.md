@@ -33,7 +33,7 @@ Wizard ini akan memandu Anda langkah demi langkah untuk menyambungkan GitHub, Cl
 3. Jika Anda baru menambahkan atau mengubah `project_ref` Supabase belakangan, jalankan perintah ini di terminal agar konfigurasi MCP ikut terbarui:
 
 ```bash
-fullstack-mvp sync-mcp
+fullstack-mvp-template sync-mcp
 ```
 
 ### Langkah 3: Jalankan Aplikasi

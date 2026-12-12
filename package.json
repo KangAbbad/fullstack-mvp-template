@@ -1,15 +1,14 @@
 {
-  "name": "fullstack-mvp",
+  "name": "fullstack-mvp-template",
   "version": "0.1.30-beta.2",
-  "description": "Fullstack web application MVP starter (React 19, TanStack Start, Hono, Drizzle, Cloudflare Workers + Hyperdrive + R2, Supabase Auth/Postgres, shadcn/ui, and bundled Antigravity rules/skills).",
+  "description": "Fullstack web application MVP template (React 19, TanStack Start, Hono, Drizzle, Cloudflare Workers + Hyperdrive + R2, Supabase Auth/Postgres, shadcn/ui) with a scaffolding CLI.",
   "type": "module",
   "bin": {
-    "fullstack-mvp": "./bin/cli.mjs"
+    "fullstack-mvp-template": "./bin/cli.mjs"
   },
   "files": [
     "bin",
     "template",
-    "plugin",
     "README.md"
   ],
   "engines": {
@@ -21,9 +20,8 @@
     "test:docs": "node --test tests/lint-docs.test.mjs",
     "test:cli": "node --test tests/*.test.mjs",
     "test:e2e:scaffold": "node --test tests/e2e/golden-scaffold-e2e.test.mjs",
-    "test:plugin": "node --test plugin/tests/*.test.mjs",
-    "eval:guards": "node evals/run-evals.mjs",
-    "eval:skills": "node scripts/eval-skills.mjs",
-    "test:template": "cd template && bun run format:check && bun run lint && bun run lint:tw && bun run typecheck && bun run test && bun run build"
+    "test:template": "cd template && bun run format:check && bun run lint && bun run lint:tw && bun run typecheck && bun run test && bun run build",
+    "eval:template": "node evals/run-template-evals.mjs",
+    "eval:context": "node scripts/eval-context.mjs"
   }
 }

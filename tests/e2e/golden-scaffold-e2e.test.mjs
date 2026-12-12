@@ -68,7 +68,7 @@ describe("golden-path scaffold E2E verification", () => {
         ],
         {
           cwd: ROOT,
-          env: { STARTER_SKIP_PLUGINS: "1" },
+          env: {},
         },
       );
 
@@ -96,7 +96,7 @@ describe("golden-path scaffold E2E verification", () => {
       assert.match(quickstart, /^# Quickstart — Demo Laundry$/m);
       assert.match(quickstart, /\bbun run setup:start\b/);
       assert.match(quickstart, /\bbun run dev\b/);
-      assert.match(quickstart, /\bfullstack-mvp sync-mcp\b/);
+      assert.match(quickstart, /\bfullstack-mvp-template sync-mcp\b/);
 
       const setupStartPath = join(targetDir, "scripts", "setup-start.mjs");
       assert.equal(

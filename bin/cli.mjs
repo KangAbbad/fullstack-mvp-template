@@ -5,11 +5,9 @@ import {
   chmodSync,
   cpSync,
   existsSync,
-  lstatSync,
   mkdirSync,
   readdirSync,
   readFileSync,
-  readlinkSync,
   rmSync,
   statSync,
   writeFileSync,
@@ -22,30 +20,10 @@ import { fileURLToPath } from "node:url";
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = dirname(__filename);
 const TEMPLATE_DIR = resolve(__dirname, "../template");
-const PLUGIN_DIR = resolve(__dirname, "../plugin");
 const SYNC_KEEP_MARKER = "fullstack-mvp:keep";
 const DEFAULT_SHADCN_PRESET = "b3Z4MR346a";
 const PNPM_ACTION_SETUP_REF =
   "fc06bc1257f339d1d5d8b3a19a8cae5388b55320 # v4.4.0";
-const REQUIRED_PLUGINS = [
-  {
-    name: "fullstack-mvp-kit",
-    label: "fullstack-mvp-kit (includes tactile-design)",
-    remoteUrl: "https://github.com/KangAbbad/fullstack-mvp/tree/main/plugin",
-    remoteManifestUrl:
-      process.env.STARTER_PLUGIN_MANIFEST_URL ||
-      "https://raw.githubusercontent.com/KangAbbad/fullstack-mvp/main/plugin/plugin.json",
-    localDir: PLUGIN_DIR,
-  },
-  {
-    name: "antislop",
-    label: "antislop",
-    remoteUrl: "https://github.com/miqdadbadjuber/anti-slop",
-    remoteManifestUrl:
-      process.env.STARTER_ANTISLOP_MANIFEST_URL ||
-      "https://raw.githubusercontent.com/miqdadbadjuber/anti-slop/main/.claude-plugin/plugin.json",
-  },
-];
 
 const USE_COLOR = Boolean(process.stdout.isTTY && !process.env.NO_COLOR);
 const ansi = (code, text) => (USE_COLOR ? `\x1b[${code}m${text}\x1b[0m` : text);
@@ -106,14 +84,12 @@ function printHelp() {
 ${c.boldCyan("fullstack-mvp")} — App-agnostic fullstack MVP scaffolder
 
 ${c.bold("Usage:")}
-  bunx github:KangAbbad/fullstack-mvp [project-dir] [options]
-  pnpm dlx github:KangAbbad/fullstack-mvp [project-dir] [options]
-  npx github:KangAbbad/fullstack-mvp [project-dir] [options]
-  bunx github:KangAbbad/fullstack-mvp doctor [--pm <bun|pnpm|npm>]
-  bunx github:KangAbbad/fullstack-mvp sync-mcp [target-dir] [--stg-ref <id>] [--prod-ref <id>]
-  bunx github:KangAbbad/fullstack-mvp install-plugin [options]
-  bunx github:KangAbbad/fullstack-mvp update-plugin [options]
-  bunx github:KangAbbad/fullstack-mvp sync-infra [target-dir] [--dry-run]
+  bunx github:KangAbbad/fullstack-mvp-template [project-dir] [options]
+  pnpm dlx github:KangAbbad/fullstack-mvp-template [project-dir] [options]
+  npx github:KangAbbad/fullstack-mvp-template [project-dir] [options]
+  bunx github:KangAbbad/fullstack-mvp-template doctor [--pm <bun|pnpm|npm>]
+  bunx github:KangAbbad/fullstack-mvp-template sync-mcp [target-dir] [--stg-ref <id>] [--prod-ref <id>]
+  bunx github:KangAbbad/fullstack-mvp-template sync-infra [target-dir] [--dry-run]
 
 ${c.bold("Options:")}
   --pm <bun|pnpm|npm>             Override package manager detection (default: auto-detected)
@@ -132,14 +108,6 @@ ${c.bold("Doctor & MCP Subcommands:")}
     --prod-ref <project_ref>      Supabase Production project ID (20-char ID from dashboard URL)
     -y, --yes                     Non-interactive mode (skip prompts)
 
-${c.bold("Plugin Subcommands:")}
-  install-plugin | update-plugin (alias: plugin update)
-                                  Install/update Antigravity plugin/ + antislop in ~/.gemini/config/plugins/
-    --check                       Check installed vs latest GitHub version without modifying files
-    --all                         Also check/update companion antislop plugin
-    --force                       Reinstall even if installed version matches or exceeds remote
-    --ref <tag|branch>            Install fullstack-mvp-kit from a specific GitHub tag or branch
-
 ${c.bold("Infra Sync Subcommand:")}
   sync-infra [target-dir]         Refresh scripts/setup-*.mjs, scripts/lint-*.mjs, .githooks/pre-commit,
                                   .oxlintrc.json, .github/dependabot.yml, .github/actions/**, and
@@ -149,25 +117,13 @@ ${c.bold("Infra Sync Subcommand:")}
     Files containing the marker "${SYNC_KEEP_MARKER}" are skipped.
 
 ${c.bold("Examples:")}
-  bunx github:KangAbbad/fullstack-mvp doctor
-  bunx github:KangAbbad/fullstack-mvp my-app
-  bunx github:KangAbbad/fullstack-mvp my-app --locale en --type saas
-  bunx github:KangAbbad/fullstack-mvp my-app --yes --no-global-mcp --pm bun
-  bunx github:KangAbbad/fullstack-mvp sync-mcp . --stg-ref abcdefghij1234567890
-  bunx github:KangAbbad/fullstack-mvp install-plugin
-  bunx github:KangAbbad/fullstack-mvp update-plugin
-  bunx github:KangAbbad/fullstack-mvp update-plugin --check --all
-  bunx github:KangAbbad/fullstack-mvp update-plugin --ref v0.1.10-beta.2
-  bunx github:KangAbbad/fullstack-mvp sync-infra ../my-app --dry-run
+  bunx github:KangAbbad/fullstack-mvp-template doctor
+  bunx github:KangAbbad/fullstack-mvp-template my-app
+  bunx github:KangAbbad/fullstack-mvp-template my-app --locale en --type saas
+  bunx github:KangAbbad/fullstack-mvp-template my-app --yes --no-global-mcp --pm bun
+  bunx github:KangAbbad/fullstack-mvp-template sync-mcp . --stg-ref abcdefghij1234567890
+  bunx github:KangAbbad/fullstack-mvp-template sync-infra ../my-app --dry-run
 `);
-}
-
-function isValidGitRef(ref) {
-  if (!ref || typeof ref !== "string") return false;
-  if (!/^[A-Za-z0-9._/-]+$/.test(ref)) return false;
-  if (ref.includes("..") || ref.startsWith("/") || ref.endsWith("/"))
-    return false;
-  return true;
 }
 
 function parseCliArgs(argv) {
@@ -260,66 +216,6 @@ function parseCliArgs(argv) {
       } else if (!dir) dir = arg.trim();
     }
     return { command: "sync-infra", dir, dryRun, helpFlag };
-  }
-
-  const isInstallPlugin =
-    argv[0] === "install-plugin" ||
-    (argv[0] === "plugin" && argv[1] === "install");
-  const isUpdatePlugin =
-    argv[0] === "update-plugin" ||
-    (argv[0] === "plugin" && argv[1] === "update");
-
-  if (isUpdatePlugin || isInstallPlugin) {
-    const subArgv =
-      argv[0] === "install-plugin" || argv[0] === "update-plugin"
-        ? argv.slice(1)
-        : argv.slice(2);
-    const cmdName = isInstallPlugin ? "install-plugin" : "update-plugin";
-    let checkOnly = false;
-    let includeAll = false;
-    let force = false;
-    let ref = "";
-    let helpFlag = false;
-
-    for (let i = 0; i < subArgv.length; i++) {
-      const arg = subArgv[i];
-      if (arg === "--help" || arg === "-h") {
-        helpFlag = true;
-      } else if (arg === "--check") {
-        checkOnly = true;
-      } else if (arg === "--all") {
-        includeAll = true;
-      } else if (arg === "--force") {
-        force = true;
-      } else if (arg === "--ref") {
-        const next = subArgv[++i];
-        if (!next || next.startsWith("-")) {
-          console.error(c.red("Error: Missing value for --ref."));
-          process.exit(1);
-        }
-        ref = next.trim();
-      } else if (arg.startsWith("--ref=")) {
-        ref = arg.slice("--ref=".length).trim();
-      } else if (arg.startsWith("-")) {
-        console.error(c.red(`Error: Unknown option "${arg}" for ${cmdName}.`));
-        process.exit(1);
-      }
-    }
-
-    if (ref && !isValidGitRef(ref)) {
-      console.error(c.red(`Error: Invalid Git ref "${ref}".`));
-      process.exit(1);
-    }
-
-    return {
-      command: cmdName,
-      installOnly: isInstallPlugin,
-      checkOnly,
-      includeAll,
-      force,
-      ref,
-      helpFlag,
-    };
   }
 
   let argDir = "";
@@ -817,433 +713,6 @@ function registerGlobalAntigravityMcp(mcpServers) {
   return { ok: true, configPath };
 }
 
-function parseSemver(raw) {
-  if (typeof raw !== "string") return null;
-  const trimmed = raw.trim().replace(/^v/i, "");
-  const match = trimmed.match(
-    /^(\d+)\.(\d+)\.(\d+)(?:-([0-9A-Za-z-]+(?:\.[0-9A-Za-z-]+)*))?(?:\+[0-9A-Za-z.-]+)?$/,
-  );
-  if (!match) return null;
-  return {
-    major: Number(match[1]),
-    minor: Number(match[2]),
-    patch: Number(match[3]),
-    prerelease: match[4] ? match[4].split(".") : [],
-  };
-}
-
-function compareSemver(a, b) {
-  const pa = parseSemver(a);
-  const pb = parseSemver(b);
-  if (!pa || !pb) return null;
-
-  if (pa.major !== pb.major) return pa.major < pb.major ? -1 : 1;
-  if (pa.minor !== pb.minor) return pa.minor < pb.minor ? -1 : 1;
-  if (pa.patch !== pb.patch) return pa.patch < pb.patch ? -1 : 1;
-
-  const aPre = pa.prerelease;
-  const bPre = pb.prerelease;
-  if (aPre.length === 0 && bPre.length === 0) return 0;
-  if (aPre.length === 0) return 1;
-  if (bPre.length === 0) return -1;
-
-  const len = Math.max(aPre.length, bPre.length);
-  for (let i = 0; i < len; i += 1) {
-    const ai = aPre[i];
-    const bi = bPre[i];
-    if (ai === undefined) return -1;
-    if (bi === undefined) return 1;
-    if (ai === bi) continue;
-
-    const aNum = /^\d+$/.test(ai);
-    const bNum = /^\d+$/.test(bi);
-    if (aNum && bNum) {
-      const na = Number(ai);
-      const nb = Number(bi);
-      return na < nb ? -1 : 1;
-    }
-    if (aNum !== bNum) {
-      return aNum ? -1 : 1;
-    }
-    return ai < bi ? -1 : 1;
-  }
-
-  return 0;
-}
-
-function isSymlinkPath(targetPath) {
-  try {
-    return lstatSync(targetPath).isSymbolicLink();
-  } catch {
-    return false;
-  }
-}
-
-function readPluginVersion(pluginDir) {
-  const manifestCandidates = [
-    join(pluginDir, ".antigravity-plugin", "plugin.json"),
-    join(pluginDir, "plugin.json"),
-    join(pluginDir, ".claude-plugin", "plugin.json"),
-  ];
-  for (const manifestPath of manifestCandidates) {
-    if (!existsSync(manifestPath)) continue;
-    try {
-      const parsed = JSON.parse(readFileSync(manifestPath, "utf8"));
-      const version =
-        typeof parsed?.version === "string" ? parsed.version.trim() : "";
-      if (parseSemver(version)) {
-        return version;
-      }
-    } catch {
-      // Ignore unreadable or malformed manifest
-    }
-  }
-  return null;
-}
-
-async function fetchRemotePluginVersion(url, timeoutMs = 4000) {
-  if (!url) return null;
-  try {
-    const res = await fetch(url, {
-      headers: { Accept: "application/json" },
-      signal: AbortSignal.timeout(timeoutMs),
-    });
-    if (!res.ok) return null;
-    const manifest = await res.json();
-    const version =
-      typeof manifest?.version === "string" ? manifest.version.trim() : "";
-    return parseSemver(version) ? version : null;
-  } catch {
-    return null;
-  }
-}
-
-function reinstallPluginWithAgy(
-  pluginName,
-  sources,
-  { uninstallFirst = false } = {},
-) {
-  if (uninstallFirst) {
-    const uninstallRes = spawnSync("agy", ["plugin", "uninstall", pluginName], {
-      stdio: "inherit",
-    });
-    if (uninstallRes.error?.code === "ENOENT") {
-      return {
-        ok: false,
-        agyMissing: true,
-        reason: "agy CLI not found in PATH",
-      };
-    }
-    if (uninstallRes.error) {
-      return {
-        ok: false,
-        agyMissing: false,
-        reason: uninstallRes.error.message,
-      };
-    }
-    if (uninstallRes.status !== 0) {
-      return {
-        ok: false,
-        agyMissing: false,
-        reason: `uninstall exited with status ${uninstallRes.status}`,
-      };
-    }
-  }
-
-  let failureReason = "install failed";
-  for (const source of sources) {
-    console.log(
-      `${c.cyan("→")} Installing Antigravity plugin ${c.bold(pluginName)} from ${c.dim(source)}...`,
-    );
-    const res = spawnSync("agy", ["plugin", "install", source], {
-      stdio: "inherit",
-    });
-    if (res.error?.code === "ENOENT") {
-      return {
-        ok: false,
-        agyMissing: true,
-        reason: "agy CLI not found in PATH",
-      };
-    }
-    if (res.error) {
-      failureReason = res.error.message;
-      continue;
-    }
-    if (res.status === 0) {
-      return { ok: true, agyMissing: false, source };
-    }
-    failureReason = `exited with status ${res.status}`;
-  }
-
-  return { ok: false, agyMissing: false, reason: failureReason };
-}
-
-function ensureRequiredAntigravityPlugins() {
-  const pluginsDir = join(homedir(), ".gemini", "config", "plugins");
-  const skipInstall =
-    process.env.STARTER_SKIP_PLUGINS === "1" ||
-    (process.env.STARTER_SKIP_INSTALL === "1" &&
-      process.env.STARTER_FORCE_PLUGIN_INSTALL !== "1");
-
-  const results = [];
-  let agyMissing = false;
-
-  for (const plugin of REQUIRED_PLUGINS) {
-    const installPath = join(pluginsDir, plugin.name);
-    if (isSymlinkPath(installPath)) {
-      const installedVersion = readPluginVersion(installPath);
-      results.push({ ...plugin, status: "symlink", installedVersion });
-      continue;
-    }
-
-    if (existsSync(installPath)) {
-      const installedVersion = readPluginVersion(installPath);
-      const bundledVersion = plugin.localDir
-        ? readPluginVersion(plugin.localDir)
-        : null;
-
-      if (
-        installedVersion &&
-        bundledVersion &&
-        compareSemver(installedVersion, bundledVersion) === -1
-      ) {
-        if (skipInstall) {
-          results.push({
-            ...plugin,
-            status: "outdated",
-            installedVersion,
-            targetVersion: bundledVersion,
-            reason: "skipped via environment flag",
-          });
-          continue;
-        }
-        if (agyMissing) {
-          results.push({
-            ...plugin,
-            status: "outdated",
-            installedVersion,
-            targetVersion: bundledVersion,
-            reason: "agy CLI not found in PATH",
-          });
-          continue;
-        }
-
-        const candidates = [];
-        if (
-          plugin.localDir &&
-          existsSync(join(plugin.localDir, "plugin.json"))
-        ) {
-          candidates.push(plugin.localDir);
-        }
-        candidates.push(plugin.remoteUrl);
-
-        console.log(
-          `${c.cyan("→")} Updating Antigravity plugin ${c.bold(plugin.name)} (${installedVersion} → ${bundledVersion})...`,
-        );
-        const res = reinstallPluginWithAgy(plugin.name, candidates, {
-          uninstallFirst: true,
-        });
-        if (res.agyMissing) {
-          agyMissing = true;
-        }
-        if (res.ok) {
-          results.push({
-            ...plugin,
-            status: "updated",
-            previousVersion: installedVersion,
-            installedVersion: bundledVersion,
-          });
-        } else {
-          results.push({ ...plugin, status: "failed", reason: res.reason });
-        }
-        continue;
-      }
-
-      results.push({ ...plugin, status: "present", installedVersion });
-      continue;
-    }
-
-    if (skipInstall) {
-      results.push({
-        ...plugin,
-        status: "skipped",
-        reason: "skipped via environment flag",
-      });
-      continue;
-    }
-
-    if (agyMissing) {
-      results.push({
-        ...plugin,
-        status: "failed",
-        reason: "agy CLI not found in PATH",
-      });
-      continue;
-    }
-
-    const candidates = [];
-    if (plugin.localDir && existsSync(join(plugin.localDir, "plugin.json"))) {
-      candidates.push(plugin.localDir);
-    }
-    candidates.push(plugin.remoteUrl);
-
-    const res = reinstallPluginWithAgy(plugin.name, candidates, {
-      uninstallFirst: false,
-    });
-    if (res.agyMissing) {
-      agyMissing = true;
-    }
-    if (res.ok) {
-      const installedVersion = readPluginVersion(installPath);
-      results.push({ ...plugin, status: "installed", installedVersion });
-    } else {
-      results.push({ ...plugin, status: "failed", reason: res.reason });
-    }
-  }
-
-  return results;
-}
-
-async function runAntigravityPluginCommand({
-  installOnly,
-  checkOnly,
-  includeAll,
-  force,
-  ref,
-}) {
-  const pluginsDir = join(homedir(), ".gemini", "config", "plugins");
-  const targets =
-    includeAll || installOnly ? REQUIRED_PLUGINS : [REQUIRED_PLUGINS[0]];
-  const ok = c.green("✓");
-  let hasFailure = false;
-
-  for (const plugin of targets) {
-    const installPath = join(pluginsDir, plugin.name);
-    const isKitWithRef = plugin.name === "fullstack-mvp-kit" && Boolean(ref);
-    const remoteUrl = isKitWithRef
-      ? `https://github.com/KangAbbad/fullstack-mvp/tree/${ref}/plugin`
-      : plugin.remoteUrl;
-    const manifestUrl = isKitWithRef
-      ? process.env.STARTER_PLUGIN_MANIFEST_URL ||
-        `https://raw.githubusercontent.com/KangAbbad/fullstack-mvp/${ref}/plugin/plugin.json`
-      : plugin.remoteManifestUrl;
-
-    if (isSymlinkPath(installPath)) {
-      let target = "";
-      try {
-        target = readlinkSync(installPath);
-      } catch {
-        target = "local directory";
-      }
-      console.log(
-        `${ok} ${c.bold(plugin.name)} is symlinked locally (${c.dim(target)}). Run ${c.cyan("git pull")} in your repo instead.`,
-      );
-      continue;
-    }
-
-    const installed = existsSync(installPath);
-    const installedVersion = installed ? readPluginVersion(installPath) : null;
-    const remoteVersion = await fetchRemotePluginVersion(manifestUrl);
-    const bundledVersion =
-      !ref && plugin.localDir ? readPluginVersion(plugin.localDir) : null;
-    const targetVersion = remoteVersion ?? bundledVersion;
-
-    if (checkOnly) {
-      if (!installed) {
-        console.log(
-          `${c.yellow("!")} ${c.bold(plugin.name)} is not installed (latest: ${targetVersion ? `v${targetVersion}` : "unknown"}).`,
-        );
-        console.log(
-          `  Run: ${c.cyan(`bunx github:KangAbbad/fullstack-mvp update-plugin${includeAll ? " --all" : ""}${ref ? ` --ref ${ref}` : ""}`)}`,
-        );
-      } else if (!targetVersion) {
-        console.log(
-          `${c.yellow("!")} ${c.bold(plugin.name)} v${installedVersion ?? "unknown"} installed, but could not fetch latest version from GitHub.`,
-        );
-      } else if (
-        installedVersion &&
-        compareSemver(installedVersion, targetVersion) === -1
-      ) {
-        console.log(
-          `${c.yellow("!")} ${c.bold(plugin.name)} update available: v${installedVersion} → v${targetVersion}`,
-        );
-        console.log(
-          `  Run: ${c.cyan(`bunx github:KangAbbad/fullstack-mvp update-plugin${includeAll ? " --all" : ""}${ref ? ` --ref ${ref}` : ""}`)}`,
-        );
-      } else {
-        console.log(
-          `${ok} ${c.bold(plugin.name)} is up to date (${installedVersion ? `v${installedVersion}` : "installed"}).`,
-        );
-      }
-      continue;
-    }
-
-    if (installed && !force) {
-      if (!targetVersion) {
-        console.log(
-          `${c.yellow("!")} Could not determine latest version for ${c.bold(plugin.name)} (pass ${c.cyan("--force")} to reinstall anyway).`,
-        );
-        continue;
-      }
-      if (
-        installedVersion &&
-        compareSemver(installedVersion, targetVersion) >= 0
-      ) {
-        console.log(
-          `${ok} ${c.bold(plugin.name)} is already up to date (v${installedVersion}).`,
-        );
-        continue;
-      }
-    }
-
-    const sources = [remoteUrl];
-    const canFallbackLocal =
-      !ref &&
-      plugin.localDir &&
-      existsSync(join(plugin.localDir, "plugin.json")) &&
-      (!installed ||
-        force ||
-        (installedVersion &&
-          bundledVersion &&
-          compareSemver(installedVersion, bundledVersion) === -1));
-    if (canFallbackLocal) {
-      sources.push(plugin.localDir);
-    }
-
-    const res = reinstallPluginWithAgy(plugin.name, sources, {
-      uninstallFirst: installed,
-    });
-    if (res.ok) {
-      const updatedVersion = readPluginVersion(installPath) ?? targetVersion;
-      const versionInfo = updatedVersion ? ` (v${updatedVersion})` : "";
-      console.log(
-        `${ok} Updated Antigravity plugin ${c.bold(plugin.name)}${versionInfo}`,
-      );
-    } else {
-      hasFailure = true;
-      console.error(
-        `${c.red("✗")} Failed to update ${c.bold(plugin.name)}: ${res.reason}`,
-      );
-      console.error(
-        `  Manual fallback: ${c.cyan(
-          installed
-            ? `agy plugin uninstall ${plugin.name} && agy plugin install ${remoteUrl}`
-            : `agy plugin install ${remoteUrl}`,
-        )}`,
-      );
-    }
-  }
-
-  return !hasFailure;
-}
-
-async function runPluginCommand(opts) {
-  const ok = await runAntigravityPluginCommand(opts);
-  if (!ok) {
-    process.exit(1);
-  }
-}
-
 function detectProjectPm(targetDir, rootPkg) {
   if (typeof rootPkg.packageManager === "string") {
     if (rootPkg.packageManager.startsWith("bun@")) return "bun";
@@ -1380,7 +849,7 @@ function runSyncInfra({ dir, dryRun }) {
   ];
 
   console.log("");
-  console.log(c.boldCyan("fullstack-mvp sync-infra"));
+  console.log(c.boldCyan("fullstack-mvp-template sync-infra"));
   console.log(
     `${c.cyan("→")} Target: ${c.bold(targetDir)} ${c.dim(`(slug: ${slug}, pm: ${pm}${dryRun ? ", dry-run" : ""})`)}`,
   );
@@ -1530,7 +999,7 @@ function collectDoctorChecks(pm) {
       formatVersion: (v) => v.replace(/^[^\d]*wrangler\s+/i, ""),
     }),
     checkCliTool("agy", ["--version"], {
-      label: "agy (optional — Antigravity plugins)",
+      label: "agy (optional — Antigravity)",
       required: false,
       hint: 'Install Antigravity and ensure "agy" is in your PATH',
     }),
@@ -1563,7 +1032,7 @@ function printDoctorReport(checks, { compact = false } = {}) {
   }
 
   console.log("");
-  console.log(c.boldCyan("fullstack-mvp doctor"));
+  console.log(c.boldCyan("fullstack-mvp-template doctor"));
   console.log("");
   for (const item of checks) {
     const icon = item.ok ? c.green("✓") : c.yellow("!");
@@ -1692,7 +1161,7 @@ async function runSyncMcp({
   const needsProdPrompt = !prodRefFlag && !envProdRef;
 
   console.log("");
-  console.log(c.boldCyan("fullstack-mvp sync-mcp"));
+  console.log(c.boldCyan("fullstack-mvp-template sync-mcp"));
 
   if (isTTY && (needsStgPrompt || needsProdPrompt)) {
     const rl = createInterface({
@@ -1796,13 +1265,6 @@ async function main() {
   }
   if (parsed.command === "sync-mcp") {
     await runSyncMcp(parsed);
-    return;
-  }
-  if (
-    parsed.command === "install-plugin" ||
-    parsed.command === "update-plugin"
-  ) {
-    await runPluginCommand(parsed);
     return;
   }
   if (parsed.command === "sync-infra") {
@@ -1919,7 +1381,7 @@ async function main() {
           );
         } else {
           console.log(
-            `  ${c.dim("Skipped — connect them later anytime with: fullstack-mvp sync-mcp")}`,
+            `  ${c.dim("Skipped — connect them later anytime with: fullstack-mvp-template sync-mcp")}`,
           );
         }
       } else {
@@ -2013,7 +1475,6 @@ async function main() {
     const globalMcpResult = shouldRegisterGlobalMcp
       ? registerGlobalAntigravityMcp(mcpServers)
       : null;
-    const pluginResults = ensureRequiredAntigravityPlugins();
 
     const ok = c.green("✓");
     console.log("");
@@ -2035,40 +1496,6 @@ async function main() {
     console.log(
       `${ok} Generated project context rule ${c.dim("(.agents/rules/project-context.md)")}`,
     );
-    for (const plugin of pluginResults) {
-      if (plugin.status === "present") {
-        const versionSuffix = plugin.installedVersion
-          ? ` ${c.dim(`[v${plugin.installedVersion}]`)}`
-          : "";
-        console.log(
-          `${ok} Antigravity plugin detected ${c.dim(`(${plugin.label})`)}${versionSuffix}`,
-        );
-      } else if (plugin.status === "symlink") {
-        console.log(
-          `${ok} Antigravity plugin linked locally ${c.dim(`(${plugin.label} — symlink)`)}`,
-        );
-      } else if (plugin.status === "updated") {
-        console.log(
-          `${ok} Antigravity plugin updated ${c.dim(`(${plugin.label}: v${plugin.previousVersion} → v${plugin.installedVersion})`)}`,
-        );
-      } else if (plugin.status === "installed") {
-        console.log(
-          `${ok} Antigravity plugin installed ${c.dim(`(${plugin.label})`)}`,
-        );
-      } else if (plugin.status === "outdated") {
-        console.log(
-          `${c.yellow("!")} Antigravity plugin "${plugin.name}" outdated ${c.dim(`(v${plugin.installedVersion} → v${plugin.targetVersion}; ${plugin.reason})`)}`,
-        );
-      } else if (plugin.status === "skipped") {
-        console.log(
-          `${c.yellow("!")} Antigravity plugin "${plugin.name}" skipped ${c.dim("(see Action Required below)")}`,
-        );
-      } else {
-        console.log(
-          `${c.yellow("!")} Antigravity plugin "${plugin.name}" not installed ${c.dim(`(${plugin.reason}; see Action Required below)`)}`,
-        );
-      }
-    }
     console.log(
       `${ok} Generated MCP template ${c.dim("(.agents/mcp_config.example.json)")}`,
     );
@@ -2090,12 +1517,12 @@ async function main() {
     }
     if (!stgRef) {
       console.log(
-        `  ${c.dim(`- supabase-${slug}-stg (skipped — run "fullstack-mvp sync-mcp" once you have your Supabase ID, then click Authenticate in Antigravity)`)}`,
+        `  ${c.dim(`- supabase-${slug}-stg (skipped — run "fullstack-mvp-template sync-mcp" once you have your Supabase ID, then click Authenticate in Antigravity)`)}`,
       );
     }
     if (!prodRef) {
       console.log(
-        `  ${c.dim(`- supabase-${slug}-prod (skipped — run "fullstack-mvp sync-mcp" once you have your Supabase ID, then click Authenticate in Antigravity)`)}`,
+        `  ${c.dim(`- supabase-${slug}-prod (skipped — run "fullstack-mvp-template sync-mcp" once you have your Supabase ID, then click Authenticate in Antigravity)`)}`,
       );
     }
 
@@ -2182,34 +1609,6 @@ async function main() {
       rmSync(legacySetup, { force: true });
     }
 
-    const missingPlugins = pluginResults.filter(
-      (p) =>
-        p.status === "failed" ||
-        p.status === "skipped" ||
-        p.status === "outdated",
-    );
-    if (missingPlugins.length > 0) {
-      console.log("");
-      console.log(
-        c.boldYellow(
-          "! Action Required — Install Required Antigravity Plugins (Once)",
-        ),
-      );
-      console.log(
-        "Install or update the required companion Antigravity plugins:",
-      );
-      missingPlugins.forEach((p, idx) => {
-        const cmd =
-          p.status === "outdated"
-            ? `agy plugin uninstall ${p.name} && agy plugin install ${p.remoteUrl}`
-            : `agy plugin install ${p.remoteUrl}`;
-        console.log(`${idx + 1}. ${c.cyan(cmd)}`);
-      });
-      console.log(
-        `${missingPlugins.length + 1}. Verify plugins are enabled in Antigravity → Customizations → Installed`,
-      );
-    }
-
     console.log("");
     console.log(c.boldYellow("! Action Required — MCP OAuth Login"));
     console.log(
@@ -2235,12 +1634,12 @@ async function main() {
     );
     if (!stgRef || !prodRef) {
       console.log(
-        `   ${c.dim(`(Connect Supabase MCP anytime without editing JSON: ${dlxCmd} github:KangAbbad/fullstack-mvp sync-mcp)`)}`,
+        `   ${c.dim(`(Connect Supabase MCP anytime without editing JSON: ${dlxCmd} github:KangAbbad/fullstack-mvp-template sync-mcp)`)}`,
       );
     }
     console.log("3. Paste the starter prompt below to begin:");
     console.log(
-      `   ${c.dim(`Tip: Run "${dlxCmd} github:KangAbbad/fullstack-mvp doctor" anytime to check local tools.`)}`,
+      `   ${c.dim(`Tip: Run "${dlxCmd} github:KangAbbad/fullstack-mvp-template doctor" anytime to check local tools.`)}`,
     );
     console.log("");
 
