@@ -35,6 +35,175 @@ export async function assertAnotherOwnerRemains({
   }
 }
 
+/** PRIVILEGED OWNER STEP: email uniqueness must see every account, not only org peers. */
+async function assertEmailAvailable({
+  executor,
+  email,
+  userId,
+}: {
+  executor: DbExecutor
+  email: string
+  userId: string
+}): Promise<void> {
+  await runAsOwner(executor, async () => {
+    const duplicatePublic = await executor.query.users.findFirst({
+      where: and(sql`lower(btrim(${users.email})) = ${email}`, ne(users.id, userId)),
+      columns: { id: true },
+    })
+    if (duplicatePublic) {
+      throw new RepositoryError('conflict', 'Email sudah terdaftar')
+    }
+
+    const duplicateAuthRowList = await executor.execute(sql`
+      SELECT id
+      FROM auth.users
+      WHERE lower(btrim(email)) = ${email}
+        AND id <> ${userId}::uuid
+      LIMIT 1
+    `)
+    if (duplicateAuthRowList[0]) {
+      throw new RepositoryError('conflict', 'Email sudah terdaftar')
+    }
+  })
+}
+
+const authFullNameMetadataSql = (fullName: string) =>
+  sql`raw_user_meta_data = COALESCE(raw_user_meta_data, '{}'::jsonb) || jsonb_build_object('full_name', ${fullName}::text)`
+
+type AuthUserSyncInput = {
+  executor: DbExecutor
+  userId: string
+  email: string | undefined
+  password: string | undefined
+  fullName: string | undefined
+}
+
+/** Full Supabase auth schema: updates users, identities, and revokes sessions on password change. */
+async function syncFullAuthSchema({
+  executor,
+  userId,
+  email,
+  password,
+  fullName,
+}: AuthUserSyncInput): Promise<void> {
+  const authSetList: SQL[] = [sql`updated_at = now()`]
+  if (email !== undefined) {
+    authSetList.push(
+      sql`email = ${email}, email_confirmed_at = COALESCE(email_confirmed_at, now())`,
+    )
+  }
+  if (password !== undefined) {
+    authSetList.push(
+      sql`encrypted_password = extensions.crypt(${password}, extensions.gen_salt('bf'))`,
+    )
+  }
+  if (fullName !== undefined) authSetList.push(authFullNameMetadataSql(fullName))
+  await executor.execute(
+    sql`UPDATE auth.users SET ${sql.join(authSetList, sql`, `)} WHERE id = ${userId}::uuid`,
+  )
+
+  if (email !== undefined) {
+    await executor.execute(sql`
+      UPDATE auth.identities
+      SET identity_data = identity_data || jsonb_build_object('email', ${email}::text),
+          updated_at = now()
+      WHERE user_id = ${userId}::uuid
+        AND provider = 'email'
+    `)
+  }
+
+  if (password !== undefined) {
+    const sessionCheckRowList = await executor.execute(sql`
+      SELECT to_regclass('auth.sessions') IS NOT NULL AS has_sessions
+    `)
+    const hasSessions = Boolean(
+      (sessionCheckRowList[0] as { has_sessions?: boolean } | undefined)?.has_sessions,
+    )
+    if (hasSessions) {
+      await executor.execute(sql`DELETE FROM auth.sessions WHERE user_id = ${userId}::uuid`)
+    }
+  }
+}
+
+/** Minimal auth schema: only email and metadata columns are available. */
+async function syncMinimalAuthSchema({
+  executor,
+  userId,
+  email,
+  fullName,
+}: AuthUserSyncInput): Promise<void> {
+  const authSetList: SQL[] = []
+  if (email !== undefined) authSetList.push(sql`email = ${email}`)
+  if (fullName !== undefined) authSetList.push(authFullNameMetadataSql(fullName))
+  if (authSetList.length > 0) {
+    await executor.execute(
+      sql`UPDATE auth.users SET ${sql.join(authSetList, sql`, `)} WHERE id = ${userId}::uuid`,
+    )
+  }
+}
+
+/** PRIVILEGED OWNER STEP: sync credentials and metadata into auth.users only. */
+async function syncAuthUser(input: AuthUserSyncInput): Promise<void> {
+  if (input.email === undefined && input.password === undefined && input.fullName === undefined) {
+    return
+  }
+  await runAsOwner(input.executor, async () => {
+    if (await hasFullAuthSchema(input.executor)) {
+      await syncFullAuthSchema(input)
+    } else {
+      await syncMinimalAuthSchema(input)
+    }
+  })
+}
+
+type CurrentMember = {
+  id: string
+  role: MemberDTO['role']
+  userId: string
+  user: { email: string; fullName: string | null }
+}
+
+type UpdatedProfileRow = {
+  email: string
+  fullName: string | null
+  avatarPreset: string | null
+  avatarObjectKey: string | null
+}
+
+function buildUpdatedMember({
+  current,
+  organizationId,
+  updatedRole,
+  profile,
+  normalizedEmail,
+  trimmedFullName,
+}: {
+  current: CurrentMember
+  organizationId: string
+  updatedRole: MemberDTO['role']
+  profile: UpdatedProfileRow | undefined
+  normalizedEmail: string | undefined
+  trimmedFullName: string | undefined
+}): MemberDTO {
+  return {
+    id: current.id,
+    organizationId,
+    userId: current.userId,
+    role: updatedRole,
+    email: profile?.email ?? normalizedEmail ?? current.user.email,
+    fullName:
+      profile?.fullName !== undefined
+        ? profile.fullName
+        : (trimmedFullName ?? current.user.fullName),
+    ...buildAvatarFields({
+      avatarPreset: profile?.avatarPreset,
+      avatarObjectKey: profile?.avatarObjectKey,
+      organizationId,
+      userId: current.userId,
+    }),
+  }
+}
+
 /** Updates a member's role, profile, and auth credentials while preserving at least one owner. */
 export async function updateMember({
   db,
@@ -79,34 +248,11 @@ export async function updateMember({
       })
     }
 
-    const normalizedEmail = input.email !== undefined ? input.email.trim().toLowerCase() : undefined
-    const trimmedFullName = input.fullName !== undefined ? input.fullName.trim() : undefined
+    const normalizedEmail = input.email?.trim().toLowerCase()
+    const trimmedFullName = input.fullName?.trim()
 
     if (normalizedEmail !== undefined) {
-      // PRIVILEGED OWNER STEP: email uniqueness must see every account, not only org peers.
-      await runAsOwner(tx, async () => {
-        const duplicatePublic = await tx.query.users.findFirst({
-          where: and(
-            sql`lower(btrim(${users.email})) = ${normalizedEmail}`,
-            ne(users.id, current.userId),
-          ),
-          columns: { id: true },
-        })
-        if (duplicatePublic) {
-          throw new RepositoryError('conflict', 'Email sudah terdaftar')
-        }
-
-        const duplicateAuthRowList = await tx.execute(sql`
-          SELECT id
-          FROM auth.users
-          WHERE lower(btrim(email)) = ${normalizedEmail}
-            AND id <> ${current.userId}::uuid
-          LIMIT 1
-        `)
-        if (duplicateAuthRowList[0]) {
-          throw new RepositoryError('conflict', 'Email sudah terdaftar')
-        }
-      })
+      await assertEmailAvailable({ executor: tx, email: normalizedEmail, userId: current.userId })
     }
 
     try {
@@ -130,74 +276,12 @@ export async function updateMember({
       await tx.update(users).set(userUpdatePayload).where(eq(users.id, current.userId))
 
       // PRIVILEGED OWNER STEP: sync credentials and metadata into auth.users only.
-      await runAsOwner(tx, async () => {
-        if (
-          normalizedEmail !== undefined ||
-          input.password !== undefined ||
-          trimmedFullName !== undefined
-        ) {
-          const fullAuthSchema = await hasFullAuthSchema(tx)
-          if (fullAuthSchema) {
-            const authSetList: SQL[] = [sql`updated_at = now()`]
-            if (normalizedEmail !== undefined) {
-              authSetList.push(
-                sql`email = ${normalizedEmail}, email_confirmed_at = COALESCE(email_confirmed_at, now())`,
-              )
-            }
-            if (input.password !== undefined) {
-              authSetList.push(
-                sql`encrypted_password = extensions.crypt(${input.password}, extensions.gen_salt('bf'))`,
-              )
-            }
-            if (trimmedFullName !== undefined) {
-              authSetList.push(
-                sql`raw_user_meta_data = COALESCE(raw_user_meta_data, '{}'::jsonb) || jsonb_build_object('full_name', ${trimmedFullName}::text)`,
-              )
-            }
-            await tx.execute(
-              sql`UPDATE auth.users SET ${sql.join(authSetList, sql`, `)} WHERE id = ${current.userId}::uuid`,
-            )
-
-            if (normalizedEmail !== undefined) {
-              await tx.execute(sql`
-                UPDATE auth.identities
-                SET identity_data = identity_data || jsonb_build_object('email', ${normalizedEmail}::text),
-                    updated_at = now()
-                WHERE user_id = ${current.userId}::uuid
-                  AND provider = 'email'
-              `)
-            }
-
-            if (input.password !== undefined) {
-              const sessionCheckRowList = await tx.execute(sql`
-                SELECT to_regclass('auth.sessions') IS NOT NULL AS has_sessions
-              `)
-              const hasSessions = Boolean(
-                (sessionCheckRowList[0] as { has_sessions?: boolean } | undefined)?.has_sessions,
-              )
-              if (hasSessions) {
-                await tx.execute(
-                  sql`DELETE FROM auth.sessions WHERE user_id = ${current.userId}::uuid`,
-                )
-              }
-            }
-          } else {
-            const authSetList: SQL[] = []
-            if (normalizedEmail !== undefined) {
-              authSetList.push(sql`email = ${normalizedEmail}`)
-            }
-            if (trimmedFullName !== undefined) {
-              authSetList.push(
-                sql`raw_user_meta_data = COALESCE(raw_user_meta_data, '{}'::jsonb) || jsonb_build_object('full_name', ${trimmedFullName}::text)`,
-              )
-            }
-            if (authSetList.length > 0) {
-              await tx.execute(
-                sql`UPDATE auth.users SET ${sql.join(authSetList, sql`, `)} WHERE id = ${current.userId}::uuid`,
-              )
-            }
-          }
-        }
+      await syncAuthUser({
+        executor: tx,
+        userId: current.userId,
+        email: normalizedEmail,
+        password: input.password,
+        fullName: trimmedFullName,
       })
 
       const profile = await tx.query.users.findFirst({
@@ -210,23 +294,14 @@ export async function updateMember({
         },
       })
 
-      const updated: MemberDTO = {
-        id: current.id,
+      const updated = buildUpdatedMember({
+        current,
         organizationId,
-        userId: current.userId,
-        role: updatedRole,
-        email: profile?.email ?? normalizedEmail ?? current.user.email,
-        fullName:
-          profile?.fullName !== undefined
-            ? profile.fullName
-            : (trimmedFullName ?? current.user.fullName),
-        ...buildAvatarFields({
-          avatarPreset: profile?.avatarPreset,
-          avatarObjectKey: profile?.avatarObjectKey,
-          organizationId,
-          userId: current.userId,
-        }),
-      }
+        updatedRole,
+        profile,
+        normalizedEmail,
+        trimmedFullName,
+      })
 
       await writeAuditLog({
         executor: tx,
