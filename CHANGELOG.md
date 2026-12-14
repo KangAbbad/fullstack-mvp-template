@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.1.32-beta.2](https://github.com/KangAbbad/fullstack-mvp-template/compare/v0.1.31-beta.2...v0.1.32-beta.2) (2026-12-14)
+
+
+### Features
+
+* **template:** migrate web to @cloudflare/vite-plugin v2, remove motion, and fix lint warnings ([#20](https://github.com/KangAbbad/fullstack-mvp-template/issues/20)) ([f57ee38](https://github.com/KangAbbad/fullstack-mvp-template/commit/f57ee38f574bef682dfd94de4a304de33acdce7a)), closes [#19](https://github.com/KangAbbad/fullstack-mvp-template/issues/19)
+
 ## [0.1.31-beta.2](https://github.com/KangAbbad/fullstack-mvp-template/compare/v0.1.30-beta.2...v0.1.31-beta.2) (2026-12-12)
 
 
