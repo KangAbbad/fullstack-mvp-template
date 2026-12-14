@@ -6,6 +6,7 @@ template/pnpm-lock.yaml
 template/package-lock.json
 template/apps/*/dist
 template/apps/*/.wrangler
+template/apps/*/.cloudflare
 template/apps/*/.env
 template/apps/*/.env.local
 template/apps/*/.dev.vars

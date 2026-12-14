@@ -28,30 +28,26 @@ function isProtectedAvatarRoute(url: string): boolean {
   return url.startsWith('/me/avatar') || url.startsWith('/organizations/')
 }
 
-export function UserAvatar({
-  avatarUrl,
-  avatarPreset,
-  hasCustomAvatar = false,
-  fullName = null,
-  email = null,
-  size = 'md',
-  className,
-}: UserAvatarProps) {
-  const normalizedUrl = avatarUrl?.trim() ? avatarUrl.trim() : null
-  const isProtected = normalizedUrl !== null && isProtectedAvatarRoute(normalizedUrl)
+function resolveAvatarSrc(options: {
+  isProtected: boolean
+  normalizedUrl: string | null
+  objectUrl: string | null
+  presetSrc: string | null
+  hasCustomAvatar: boolean
+}): string | null {
+  const { isProtected, normalizedUrl, objectUrl, presetSrc, hasCustomAvatar } = options
+  if (isProtected) {
+    return objectUrl ?? (hasCustomAvatar ? null : presetSrc) ?? presetSrc
+  }
+  return normalizedUrl ?? presetSrc
+}
 
+function useProtectedAvatarObjectUrl(normalizedUrl: string | null, isProtected: boolean) {
   const [fetched, setFetched] = useState<{ url: string; objectUrl: string } | null>(null)
-  const [failedSrc, setFailedSrc] = useState<string | null>(null)
 
   useEffect(() => {
-    if (!normalizedUrl || !isProtected) {
-      return
-    }
-
-    const session = sessionStore.current.peek()
-    if (!session) {
-      return
-    }
+    if (!normalizedUrl || !isProtected) return
+    if (!sessionStore.current.peek()) return
 
     const controller = new AbortController()
     let createdUrl: string | null = null
@@ -82,45 +78,74 @@ export function UserAvatar({
     return () => {
       active = false
       controller.abort()
-      if (createdUrl) {
-        URL.revokeObjectURL(createdUrl)
-      }
+      if (createdUrl) URL.revokeObjectURL(createdUrl)
     }
   }, [normalizedUrl, isProtected])
 
   const objectUrl = isProtected && fetched?.url === normalizedUrl ? fetched.objectUrl : null
-  const presetSrc = avatarPreset ? avatarPresetPath(avatarPreset) : null
+  const clearFetched = () => setFetched(null)
+  return { objectUrl, clearFetched }
+}
 
-  let resolvedSrc: string | null = null
-  if (isProtected) {
-    resolvedSrc = objectUrl ?? (!hasCustomAvatar ? presetSrc : null) ?? presetSrc
-  } else if (normalizedUrl) {
-    resolvedSrc = normalizedUrl
-  } else if (presetSrc) {
-    resolvedSrc = presetSrc
+function AvatarVisual({
+  resolvedSrc,
+  imgFailed,
+  displayName,
+  fallbackInitials,
+  onImageError,
+}: {
+  resolvedSrc: string | null
+  imgFailed: boolean
+  displayName: string
+  fallbackInitials: string
+  onImageError: (src: string) => void
+}) {
+  if (!resolvedSrc || imgFailed) {
+    return <span aria-hidden="true">{fallbackInitials}</span>
   }
+  return (
+    <img
+      src={resolvedSrc}
+      alt={displayName}
+      className="size-full object-cover"
+      onError={() => onImageError(resolvedSrc)}
+    />
+  )
+}
 
+export function UserAvatar({
+  avatarUrl,
+  avatarPreset,
+  hasCustomAvatar = false,
+  fullName = null,
+  email = null,
+  size = 'md',
+  className,
+}: UserAvatarProps) {
+  const normalizedUrl = avatarUrl?.trim() || null
+  const isProtected = normalizedUrl !== null && isProtectedAvatarRoute(normalizedUrl)
+  const { objectUrl, clearFetched } = useProtectedAvatarObjectUrl(normalizedUrl, isProtected)
+  const [failedSrc, setFailedSrc] = useState<string | null>(null)
+
+  const presetSrc = avatarPreset ? avatarPresetPath(avatarPreset) : null
+  const resolvedSrc = resolveAvatarSrc({
+    isProtected,
+    normalizedUrl,
+    objectUrl,
+    presetSrc,
+    hasCustomAvatar,
+  })
   const imgFailed = resolvedSrc !== null && failedSrc === resolvedSrc
   const displayName = fullName?.trim() || email?.trim() || 'Pengguna'
   const fallbackInitials = initials(fullName, email ?? '')
 
-  const avatarContent =
-    resolvedSrc && !imgFailed ? (
-      <img
-        src={resolvedSrc}
-        alt={displayName}
-        className="size-full object-cover"
-        onError={() => {
-          if (isProtected && resolvedSrc === objectUrl && presetSrc && resolvedSrc !== presetSrc) {
-            setFetched(null)
-            return
-          }
-          setFailedSrc(resolvedSrc)
-        }}
-      />
-    ) : (
-      <span aria-hidden="true">{fallbackInitials}</span>
-    )
+  const handleImageError = (failedUrl: string) => {
+    if (isProtected && failedUrl === objectUrl && presetSrc && failedUrl !== presetSrc) {
+      clearFetched()
+      return
+    }
+    setFailedSrc(failedUrl)
+  }
 
   return (
     <span
@@ -130,7 +155,13 @@ export function UserAvatar({
         className,
       )}
     >
-      {avatarContent}
+      <AvatarVisual
+        resolvedSrc={resolvedSrc}
+        imgFailed={imgFailed}
+        displayName={displayName}
+        fallbackInitials={fallbackInitials}
+        onImageError={handleImageError}
+      />
     </span>
   )
 }

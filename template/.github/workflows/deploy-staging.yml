@@ -101,7 +101,7 @@ jobs:
             (cd apps/api && bunx wrangler deploy --env staging)
 
             echo "Deploying @starter/web (starter-app-web-staging)..."
-            (cd apps/web && bunx wrangler deploy --env staging)
+            (cd apps/web && bunx cf deploy --prebuilt)
 
             # Secrets require an existing Worker; batch-sync in one call to the API Worker.
             echo "Syncing API Worker secrets (SUPABASE_URL + SUPABASE_PUBLISHABLE_KEY)..."
@@ -115,17 +115,17 @@ jobs:
               echo "- **Ref**: \`${GITHUB_REF_NAME}\`"
               echo "- **Workers**: \`starter-app-api-staging\` (\`@starter/api\`), \`starter-app-web-staging\` (\`@starter/web\`)"
               echo "- **API BFF secrets**: \`SUPABASE_URL\`, \`SUPABASE_PUBLISHABLE_KEY\` (runtime on \`apps/api\`; not Vite)"
-              echo "- **Status**: Deploy staging berhasil via \`wrangler deploy --env staging\`."
+              echo "- **Status**: Deploy staging berhasil via \`wrangler deploy --env staging\` (\`@starter/api\`) dan \`cf deploy --prebuilt\` (\`@starter/web\`)."
             } >> "$GITHUB_STEP_SUMMARY"
           else
             echo "Cloudflare credentials not configured; running staging dry-run bundle verification."
             (cd apps/api && bunx wrangler deploy --env staging --dry-run --outdir dist)
-            (cd apps/web && bunx wrangler deploy --env staging --dry-run --outdir dist)
+            (cd apps/web && bunx cf deploy --prebuilt --dry-run)
 
             {
               echo "## Cloudflare Staging Deploy Summary"
               echo ""
-              echo "- **Mode**: Bundle Verification Dry-Run (\`wrangler deploy --env staging --dry-run\`)"
+              echo "- **Mode**: Bundle Verification Dry-Run (\`wrangler deploy --env staging --dry-run\` / \`cf deploy --prebuilt --dry-run\`)"
               echo "- **Status**: \`starter-app-api-staging\` dan \`starter-app-web-staging\` lolos verifikasi bundle; deploy live dilewati."
               echo ""
               echo "### Langkah Konfigurasi Staging"
@@ -167,7 +167,7 @@ jobs:
           (cd apps/api && bunx wrangler rollback --env staging --yes) || api_status=$?
 
           echo "Rolling back @starter/web (starter-app-web-staging)..."
-          (cd apps/web && bunx wrangler rollback --env staging --yes) || web_status=$?
+          (cd apps/web && bunx wrangler rollback --name starter-app-web-staging --yes) || web_status=$?
 
           {
             echo "### Automated Staging Rollback"

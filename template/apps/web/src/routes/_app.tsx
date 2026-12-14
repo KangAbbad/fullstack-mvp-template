@@ -1,4 +1,5 @@
 import type { MeResponseDTO } from '@starter/shared/auth'
+import type { QueryClient } from '@tanstack/react-query'
 import { Link, createFileRoute, redirect, type ErrorComponentProps } from '@tanstack/react-router'
 import { AppLayout } from '@/components/layout/app-layout'
 import { AppShellSkeleton } from '@/components/layout/app-shell-skeleton'
@@ -10,34 +11,85 @@ import { getSsrBootstrap, getSsrSidebarOpen } from '@/lib/ssr-data'
 import { STARTER_TYPE } from '@/lib/starter-type'
 import { profileStore } from '@/stores/profile'
 
+async function loadSsrAppContext(queryClient: QueryClient, pathname: string) {
+  const [bootstrap, ssrSidebarOpen] = await Promise.all([getSsrBootstrap(), getSsrSidebarOpen()])
+  if (!bootstrap?.me) {
+    return {
+      me: null as MeResponseDTO | null,
+      role: null,
+      access: STARTER_TYPE === 'saas' && pathname === '/' ? ('public-landing' as const) : null,
+      ssrAuthenticated: false,
+      ssrSidebarOpen,
+    }
+  }
+
+  const role = activeRole(bootstrap.me)
+  const access = routeAccess(role, pathname)
+  queryClient.setQueryData(['me'], bootstrap.me)
+
+  return { me: bootstrap.me, role, access, ssrAuthenticated: true, ssrSidebarOpen }
+}
+
+function buildLoginRedirect(redirectTo?: string, reason?: 'session-expired') {
+  const search: { redirect?: string; reason?: 'session-expired' } = {}
+  if (redirectTo) search.redirect = redirectTo
+  if (reason) search.reason = reason
+  return redirect({
+    to: '/login',
+    search,
+    replace: true,
+  })
+}
+
+function resolveGateRedirectReason(
+  gate: Extract<ReturnType<typeof sessionGate>, { action: 'redirect-login' }>,
+): 'session-expired' | undefined {
+  if ('reason' in gate) {
+    return (gate as { reason?: 'session-expired' }).reason
+  }
+  return gate.alasan === 'sesi-habis' ? 'session-expired' : undefined
+}
+
+function handleBackgroundSessionExpired(queryClient: QueryClient, redirectTo?: string) {
+  queryClient.clear()
+  void signOut().finally(() => {
+    if (typeof window !== 'undefined' && typeof window.location?.replace === 'function') {
+      const target = redirectTo
+        ? `/login?reason=session-expired&redirect=${encodeURIComponent(redirectTo)}`
+        : '/login?reason=session-expired'
+      window.location.replace(target)
+    }
+  })
+}
+
+function refreshMeInBackground(
+  queryClient: QueryClient,
+  options: ReturnType<typeof meQueryOptions>,
+  pathname: string,
+  redirectTo?: string,
+) {
+  void queryClient
+    .fetchQuery(options)
+    .then((freshMe) => {
+      const freshRole = activeRole(freshMe)
+      const currentPath = currentInternalPath(pathname) ?? pathname
+      const freshAccess = routeAccess(freshRole, currentPath)
+      profileStore.current.set({ me: freshMe, role: freshRole, access: freshAccess })
+    })
+    .catch((bgError) => {
+      if (bgError instanceof SessionExpiredError) {
+        handleBackgroundSessionExpired(queryClient, redirectTo)
+      }
+    })
+}
+
 export const Route = createFileRoute('/_app')({
   head: () => ({
     meta: [{ name: 'robots', content: 'noindex, nofollow' }],
   }),
   beforeLoad: async ({ context, location }) => {
     if (typeof window === 'undefined') {
-      const [bootstrap, ssrSidebarOpen] = await Promise.all([
-        getSsrBootstrap(),
-        getSsrSidebarOpen(),
-      ])
-      if (!bootstrap?.me) {
-        return {
-          me: null as MeResponseDTO | null,
-          role: null,
-          access:
-            STARTER_TYPE === 'saas' && location.pathname === '/'
-              ? ('public-landing' as const)
-              : null,
-          ssrAuthenticated: false,
-          ssrSidebarOpen,
-        }
-      }
-
-      const role = activeRole(bootstrap.me)
-      const access = routeAccess(role, location.pathname)
-      context.queryClient.setQueryData(['me'], bootstrap.me)
-
-      return { me: bootstrap.me, role, access, ssrAuthenticated: true, ssrSidebarOpen }
+      return loadSsrAppContext(context.queryClient, location.pathname)
     }
 
     const restored = await restoreSession()
@@ -52,20 +104,7 @@ export const Route = createFileRoute('/_app')({
           ssrAuthenticated: false,
         }
       }
-      const reason =
-        'reason' in gate
-          ? (gate as { reason?: 'session-expired' }).reason
-          : gate.alasan === 'sesi-habis'
-            ? ('session-expired' as const)
-            : undefined
-      const search: { redirect?: string; reason?: 'session-expired' } = {}
-      if (redirectTo) search.redirect = redirectTo
-      if (reason) search.reason = reason
-      throw redirect({
-        to: '/login',
-        search,
-        replace: true,
-      })
+      throw buildLoginRedirect(redirectTo, resolveGateRedirectReason(gate))
     }
 
     try {
@@ -85,47 +124,15 @@ export const Route = createFileRoute('/_app')({
       const access = routeAccess(role, location.pathname)
       profileStore.current.set({ me, role, access })
 
-      const queryState = context.queryClient.getQueryState(options.queryKey)
-      if (queryState?.dataUpdatedAt === 0) {
-        void context.queryClient
-          .fetchQuery(options)
-          .then((freshMe) => {
-            const freshRole = activeRole(freshMe)
-            const currentPath = currentInternalPath(location.pathname) ?? location.pathname
-            const freshAccess = routeAccess(freshRole, currentPath)
-            profileStore.current.set({ me: freshMe, role: freshRole, access: freshAccess })
-          })
-          .catch((bgError) => {
-            if (bgError instanceof SessionExpiredError) {
-              context.queryClient.clear()
-              void signOut().finally(() => {
-                if (
-                  typeof window !== 'undefined' &&
-                  typeof window.location?.replace === 'function'
-                ) {
-                  const target = redirectTo
-                    ? `/login?reason=session-expired&redirect=${encodeURIComponent(redirectTo)}`
-                    : '/login?reason=session-expired'
-                  window.location.replace(target)
-                }
-              })
-            }
-          })
+      if (context.queryClient.getQueryState(options.queryKey)?.dataUpdatedAt === 0) {
+        refreshMeInBackground(context.queryClient, options, location.pathname, redirectTo)
       }
 
       return { me, role, access, ssrAuthenticated: false }
     } catch (error) {
       if (error instanceof SessionExpiredError) {
         await signOut()
-        const search: { redirect?: string; reason: 'session-expired' } = {
-          reason: 'session-expired',
-        }
-        if (redirectTo) search.redirect = redirectTo
-        throw redirect({
-          to: '/login',
-          search,
-          replace: true,
-        })
+        throw buildLoginRedirect(redirectTo, 'session-expired')
       }
       throw error
     }

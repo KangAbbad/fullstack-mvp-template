@@ -14,7 +14,12 @@ import { invalidatePrincipalCache } from '../auth/jwt'
 import { buildAvatarFields, type AppRepository, type UserAvatarRecord } from '../db/types'
 import type { ApiEnv } from '../env'
 import { RepositoryError, errorBody, formatZodError } from '../http/errors'
-import { messagesOf, repositoryErrorMessage, repositoryErrorStatus } from '../http/messages'
+import {
+  messagesOf,
+  repositoryErrorMessage,
+  repositoryErrorStatus,
+  type ApiMessages,
+} from '../http/messages'
 import {
   createAvatarObjectKey,
   resolveAttachmentStorage,
@@ -235,6 +240,22 @@ meRoutes.patch(mePath, async (c) => {
   return c.json(toMeResponse({ principal: ctx.principal, record: updated.user }))
 })
 
+/** Pre-read checks on the multipart `file` field: presence, size, and declared MIME type. */
+function validateAvatarUpload(
+  uploaded: unknown,
+  messages: ApiMessages,
+): { ok: true; uploaded: File } | { ok: false; message: string } {
+  if (!(uploaded instanceof File)) return { ok: false, message: messages.avatar.fileRequired }
+  if (uploaded.size === 0) return { ok: false, message: messages.avatar.fileEmpty }
+  if (uploaded.size > AVATAR_MAX_BYTES) return { ok: false, message: messages.avatar.tooLarge }
+
+  const declaredMime = uploaded.type.trim().toLowerCase()
+  if (declaredMime.length > 0 && !isAllowedAvatarMimeType(declaredMime)) {
+    return { ok: false, message: messages.avatar.mimeType }
+  }
+  return { ok: true, uploaded }
+}
+
 meRoutes.post(`${mePath}/avatar`, async (c) => {
   const ctx = await resolveMeContext(c, { requireStorage: true })
   if (!ctx.ok) return ctx.response
@@ -246,21 +267,11 @@ meRoutes.post(`${mePath}/avatar`, async (c) => {
     return c.json(errorBody('validation_error', messagesOf(c).api.validation), 400)
   }
 
-  const uploaded = formBody.file
-  if (!(uploaded instanceof File)) {
-    return c.json(errorBody('validation_error', messagesOf(c).avatar.fileRequired), 400)
+  const validation = validateAvatarUpload(formBody.file, messagesOf(c))
+  if (!validation.ok) {
+    return c.json(errorBody('validation_error', validation.message), 400)
   }
-  if (uploaded.size === 0) {
-    return c.json(errorBody('validation_error', messagesOf(c).avatar.fileEmpty), 400)
-  }
-  if (uploaded.size > AVATAR_MAX_BYTES) {
-    return c.json(errorBody('validation_error', messagesOf(c).avatar.tooLarge), 400)
-  }
-
-  const declaredMime = uploaded.type.trim().toLowerCase()
-  if (declaredMime.length > 0 && !isAllowedAvatarMimeType(declaredMime)) {
-    return c.json(errorBody('validation_error', messagesOf(c).avatar.mimeType), 400)
-  }
+  const { uploaded } = validation
 
   const rawBytes = new Uint8Array(await uploaded.arrayBuffer())
   const detectedMime = detectAttachmentMimeType(rawBytes)

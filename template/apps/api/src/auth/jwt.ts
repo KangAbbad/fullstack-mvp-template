@@ -189,13 +189,20 @@ export function resolveJwtIssuer(input: {
   return `${url.replace(/\/+$/, '')}/auth/v1`
 }
 
-export async function verifySupabaseJwt(
-  token: string,
-  options: VerifySupabaseJwtOptions,
-): Promise<SupabaseJwtClaims | null> {
-  const jwksUrl = options.jwksUrl.trim()
-  if (!jwksUrl) return null
+function isFiniteNumber(value: unknown): value is number {
+  return typeof value === 'number' && Number.isFinite(value)
+}
 
+type JwtParts = {
+  headerPart: string
+  payloadPart: string
+  signaturePart: string
+  kid: string | undefined
+  signature: Uint8Array<ArrayBuffer>
+}
+
+/** Splits the compact JWS and validates the header shape (alg/typ) and signature encoding. */
+function parseJwtParts(token: string): JwtParts | null {
   const parts = token.split('.')
   if (parts.length !== 3) return null
 
@@ -210,8 +217,51 @@ export async function verifySupabaseJwt(
   const signature = decodeBase64UrlToBytes(signaturePart)
   if (!signature) return null
 
-  const signingInput = encoder.encode(`${headerPart}.${payloadPart}`)
   const kid = typeof header.kid === 'string' ? header.kid : undefined
+  return { headerPart, payloadPart, signaturePart, kid, signature }
+}
+
+function hasValidTimeClaims(payload: Record<string, unknown>, nowSeconds: number): boolean {
+  if (!isFiniteNumber(payload.exp)) return false
+  if (payload.exp <= nowSeconds) return false
+
+  if (payload.nbf !== undefined) {
+    if (!isFiniteNumber(payload.nbf)) return false
+    if (payload.nbf > nowSeconds) return false
+  }
+
+  if (payload.iat !== undefined && !isFiniteNumber(payload.iat)) return false
+  return true
+}
+
+function hasExpectedIssuer(payload: Record<string, unknown>, expectedIssuer: string | undefined) {
+  if (!expectedIssuer) return true
+  if (typeof payload.iss !== 'string') return false
+  return payload.iss.replace(/\/+$/, '') === expectedIssuer.replace(/\/+$/, '')
+}
+
+/** Returns `{ ok: false }` when the email claim has an invalid type. */
+function readEmailClaim(
+  payload: Record<string, unknown>,
+): { ok: true; email: string | null | undefined } | { ok: false } {
+  if (payload.email === undefined) return { ok: true, email: undefined }
+  if (payload.email === null) return { ok: true, email: null }
+  if (typeof payload.email !== 'string') return { ok: false }
+  return { ok: true, email: payload.email }
+}
+
+export async function verifySupabaseJwt(
+  token: string,
+  options: VerifySupabaseJwtOptions,
+): Promise<SupabaseJwtClaims | null> {
+  const jwksUrl = options.jwksUrl.trim()
+  if (!jwksUrl) return null
+
+  const parsedToken = parseJwtParts(token)
+  if (!parsedToken) return null
+  const { headerPart, payloadPart, kid, signature } = parsedToken
+
+  const signingInput = encoder.encode(`${headerPart}.${payloadPart}`)
   const verified = await verifyEs256Signature({
     jwksUrl,
     kid,
@@ -227,38 +277,17 @@ export async function verifySupabaseJwt(
   const sub = z.uuid().safeParse(payload.sub)
   if (!sub.success) return null
 
-  if (typeof payload.exp !== 'number' || !Number.isFinite(payload.exp)) return null
   const nowSeconds = options.nowSeconds ? options.nowSeconds() : Math.floor(Date.now() / 1000)
-  if (payload.exp <= nowSeconds) return null
-
-  if (payload.nbf !== undefined) {
-    if (typeof payload.nbf !== 'number' || !Number.isFinite(payload.nbf)) return null
-    if (payload.nbf > nowSeconds) return null
-  }
-
-  if (
-    payload.iat !== undefined &&
-    (typeof payload.iat !== 'number' || !Number.isFinite(payload.iat))
-  ) {
-    return null
-  }
+  if (!hasValidTimeClaims(payload, nowSeconds)) return null
 
   const expectedAudience = options.audience?.trim() || 'authenticated'
   if (!audienceMatches(payload.aud, expectedAudience)) return null
 
-  const expectedIssuer = options.issuer?.trim()
-  if (expectedIssuer) {
-    if (typeof payload.iss !== 'string') return null
-    if (payload.iss.replace(/\/+$/, '') !== expectedIssuer.replace(/\/+$/, '')) return null
-  }
+  if (!hasExpectedIssuer(payload, options.issuer?.trim())) return null
 
-  let email: string | null | undefined
-  if (payload.email !== undefined && payload.email !== null) {
-    if (typeof payload.email !== 'string') return null
-    email = payload.email
-  } else if (payload.email === null) {
-    email = null
-  }
+  const emailClaim = readEmailClaim(payload)
+  if (!emailClaim.ok) return null
+  const { email } = emailClaim
 
   return {
     sub: sub.data,
@@ -267,7 +296,7 @@ export async function verifySupabaseJwt(
       ? { aud: payload.aud as string | string[] }
       : {}),
     ...(typeof payload.iss === 'string' ? { iss: payload.iss } : {}),
-    exp: payload.exp,
+    exp: payload.exp as number,
     ...(typeof payload.nbf === 'number' ? { nbf: payload.nbf } : {}),
     ...(typeof payload.iat === 'number' ? { iat: payload.iat } : {}),
   }

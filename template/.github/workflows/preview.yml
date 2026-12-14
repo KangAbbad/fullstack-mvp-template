@@ -57,16 +57,24 @@ jobs:
               echo "Uploading ${pkg_label} staging preview version (${ALIAS})..."
               set +e
               local output
-              output=$( (cd "${pkg_dir}" && bunx wrangler versions upload \
-                --env staging \
-                --preview-alias "${ALIAS}" \
-                --tag "${ALIAS}" \
-                --message "Preview PR #${PR_NUMBER}") 2>&1)
+              if [ "${pkg_dir}" = "apps/web" ]; then
+                output=$( (cd "${pkg_dir}" && bunx cf workers versions create \
+                  --prebuilt \
+                  --preview-alias "${ALIAS}" \
+                  --tag "${ALIAS}" \
+                  --message "Preview PR #${PR_NUMBER}") 2>&1)
+              else
+                output=$( (cd "${pkg_dir}" && bunx wrangler versions upload \
+                  --env staging \
+                  --preview-alias "${ALIAS}" \
+                  --tag "${ALIAS}" \
+                  --message "Preview PR #${PR_NUMBER}") 2>&1)
+              fi
               local status=$?
               set -e
               echo "${output}"
               if [ "${status}" -ne 0 ]; then
-                if echo "${output}" | grep -qi "does not yet exist"; then
+                if echo "${output}" | grep -qiE "does not yet exist|does not exist|not found|10007"; then
                   NEEDS_INITIAL_DEPLOY=true
                   return 0
                 fi
@@ -82,30 +90,30 @@ jobs:
             if [ "${NEEDS_INITIAL_DEPLOY}" = "true" ]; then
               echo "Staging Worker(s) have not been deployed once yet; falling back to --env staging --dry-run."
               (cd apps/api && bunx wrangler deploy --env staging --dry-run --outdir dist)
-              (cd apps/web && bunx wrangler deploy --env staging --dry-run --outdir dist)
+              (cd apps/web && bunx cf deploy --prebuilt --dry-run)
 
               {
-                echo "- **Mode**: Initial-Deploy Dry-Run Fallback (\`wrangler deploy --env staging --dry-run\`)"
-                echo "- **Status**: \`@starter/api\` dan \`@starter/web\` berhasil di-build dan lolos verifikasi bundle Wrangler."
-                echo "- **Catatan**: Worker staging (\`starter-app-api-staging\`, \`starter-app-web-staging\`) belum pernah di-deploy pertama kali, sehingga \`wrangler versions upload --env staging\` dilewati. Merge sekali ke \`staging\` agar \`deploy-staging.yml\` membuat Worker awal."
+                echo "- **Mode**: Initial-Deploy Dry-Run Fallback (\`wrangler deploy --env staging --dry-run\` / \`cf deploy --prebuilt --dry-run\`)"
+                echo "- **Status**: \`@starter/api\` dan \`@starter/web\` berhasil di-build dan lolos verifikasi bundle Cloudflare."
+                echo "- **Catatan**: Worker staging (\`starter-app-api-staging\`, \`starter-app-web-staging\`) belum pernah di-deploy pertama kali, sehingga preview upload dilewati. Merge sekali ke \`staging\` agar \`deploy-staging.yml\` membuat Worker awal."
               } >> "$GITHUB_STEP_SUMMARY"
             else
               {
                 echo "- **Mode**: Live Cloudflare Staging Preview Upload"
                 echo "- **Preview Alias**: \`${ALIAS}\`"
                 echo "- **Workers**: \`starter-app-api-staging\` (\`@starter/api\`), \`starter-app-web-staging\` (\`@starter/web\`)"
-                echo "- **Status**: Versi preview berhasil diunggah via \`wrangler versions upload --env staging\`."
+                echo "- **Status**: Versi preview berhasil diunggah via \`wrangler versions upload --env staging\` (\`@starter/api\`) dan \`cf workers versions create --prebuilt\` (\`@starter/web\`)."
               } >> "$GITHUB_STEP_SUMMARY"
             fi
           else
             echo "Cloudflare credentials not configured; running staging dry-run bundle verification."
 
             (cd apps/api && bunx wrangler deploy --env staging --dry-run --outdir dist)
-            (cd apps/web && bunx wrangler deploy --env staging --dry-run --outdir dist)
+            (cd apps/web && bunx cf deploy --prebuilt --dry-run)
 
             {
-              echo "- **Mode**: Bundle Verification Dry-Run (\`wrangler deploy --dry-run\`)"
-              echo "- **Status**: \`@starter/api\` dan \`@starter/web\` berhasil di-build dan lolos verifikasi bundle Wrangler."
+              echo "- **Mode**: Bundle Verification Dry-Run (\`wrangler deploy --dry-run\` / \`cf deploy --prebuilt --dry-run\`)"
+              echo "- **Status**: \`@starter/api\` dan \`@starter/web\` berhasil di-build dan lolos verifikasi bundle Cloudflare."
               echo "- **Catatan**: Secret Cloudflare belum dikonfigurasi pada repositori, sehingga upload preview dilewati secara aman."
               echo ""
               echo "### Langkah Konfigurasi Secret Cloudflare"

@@ -40,6 +40,22 @@ export function actorUserIdOf(input: {
   return input.actor?.userId ?? input.fallbackUserId ?? null
 }
 
+/** First value that is not `undefined` (unlike `??`, keeps explicit `null`). */
+function firstDefined<T>(...values: (T | undefined)[]): T | undefined {
+  return values.find((value) => value !== undefined)
+}
+
+async function findActorProfile(
+  executor: DbExecutor,
+  userId: string,
+): Promise<{ email: string | null; fullName: string | null }> {
+  const found = await executor.query.users.findFirst({
+    where: eq(users.id, userId),
+    columns: { email: true, fullName: true },
+  })
+  return { email: found?.email ?? null, fullName: found?.fullName ?? null }
+}
+
 /** Resolves full actor identity (userId, email, fullName) for audit log entries. */
 export async function resolveAuditActor({
   executor,
@@ -61,21 +77,14 @@ export async function resolveAuditActor({
     }
   }
 
-  let email = actor?.email
-  let fullName = actor?.fullName
-
-  if ((email === undefined || fullName === undefined) && knownUser?.id === userId) {
-    if (email === undefined) email = knownUser.email
-    if (fullName === undefined) fullName = knownUser.fullName
-  }
+  const known = knownUser?.id === userId ? knownUser : undefined
+  let email = firstDefined(actor?.email, known?.email)
+  let fullName = firstDefined(actor?.fullName, known?.fullName)
 
   if (email === undefined || fullName === undefined) {
-    const found = await executor.query.users.findFirst({
-      where: eq(users.id, userId),
-      columns: { email: true, fullName: true },
-    })
-    if (email === undefined) email = found?.email ?? null
-    if (fullName === undefined) fullName = found?.fullName ?? null
+    const found = await findActorProfile(executor, userId)
+    if (email === undefined) email = found.email
+    if (fullName === undefined) fullName = found.fullName
   }
 
   return {
