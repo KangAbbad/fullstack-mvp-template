@@ -87,7 +87,7 @@ jobs:
           (cd apps/api && bunx wrangler deploy)
 
           echo "Deploying @starter/web (starter-app-web)..."
-          (cd apps/web && bunx wrangler deploy)
+          (cd apps/web && bunx cf deploy --prebuilt)
 
           # Secrets require an existing Worker; batch-sync in one call to the API Worker.
           echo "Syncing API Worker secrets (SUPABASE_URL + SUPABASE_PUBLISHABLE_KEY)..."
@@ -101,7 +101,7 @@ jobs:
             echo "- **Ref**: \`${GITHUB_REF_NAME}\`"
             echo "- **Workers**: \`starter-app-api\` (\`@starter/api\`), \`starter-app-web\` (\`@starter/web\`)"
             echo "- **API BFF secrets**: \`SUPABASE_URL\`, \`SUPABASE_PUBLISHABLE_KEY\` (runtime on \`apps/api\`; not Vite)"
-            echo "- **Status**: Deploy produksi berhasil via \`wrangler deploy\`."
+            echo "- **Status**: Deploy produksi berhasil via \`wrangler deploy\` (\`@starter/api\`) dan \`cf deploy\` (\`@starter/web\`)."
           } >> "$GITHUB_STEP_SUMMARY"
 
       - name: Post-deployment health check
@@ -132,7 +132,7 @@ jobs:
           (cd apps/api && bunx wrangler rollback --yes) || api_status=$?
 
           echo "Rolling back @starter/web (starter-app-web)..."
-          (cd apps/web && bunx wrangler rollback --yes) || web_status=$?
+          (cd apps/web && bunx wrangler rollback --name starter-app-web --yes) || web_status=$?
 
           {
             echo "### Automated Production Rollback"

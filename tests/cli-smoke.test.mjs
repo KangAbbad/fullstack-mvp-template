@@ -101,6 +101,17 @@ describe("bin/cli.mjs syntax and scaffolding smoke tests", () => {
     );
     assert.match(viteConfig, /port:\s*3760\b/);
 
+    assert.equal(existsSync(join(targetDir, "apps/web/wrangler.jsonc")), false);
+    const webCloudflareConfig = readFileSync(
+      join(targetDir, "apps/web/cloudflare.config.ts"),
+      "utf8",
+    );
+    assert.match(webCloudflareConfig, /'demo-laundry-web'/);
+    assert.match(webCloudflareConfig, /'demo-laundry-web-staging'/);
+    assert.match(webCloudflareConfig, /'demo-laundry-api'/);
+    assert.match(webCloudflareConfig, /'demo-laundry-api-staging'/);
+    assert.doesNotMatch(webCloudflareConfig, /starter-app/);
+
     const supabaseToml = readFileSync(
       join(targetDir, "supabase/config.toml"),
       "utf8",
@@ -186,7 +197,13 @@ describe("bin/cli.mjs syntax and scaffolding smoke tests", () => {
   it("contains zero leftover reference-project brand identifiers in bin/ and template/", () => {
     const forbidden = /\bmanatek\b|FinanceRepository|--wise-|#163300|#9fe870/i;
     const violations = [];
-    const ignoreDirs = new Set(["node_modules", ".git", "dist", ".wrangler"]);
+    const ignoreDirs = new Set([
+      "node_modules",
+      ".git",
+      "dist",
+      ".wrangler",
+      ".cloudflare",
+    ]);
 
     function scan(dir) {
       for (const entry of readdirSync(dir, { withFileTypes: true })) {
