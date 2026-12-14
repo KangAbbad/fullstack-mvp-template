@@ -13,6 +13,7 @@ import {
   type InputHTMLAttributes,
   type KeyboardEvent as ReactKeyboardEvent,
   type Ref,
+  type RefObject,
 } from 'react'
 import { createPortal } from 'react-dom'
 import { cn } from '@/lib/utils'
@@ -237,121 +238,95 @@ function findLastEnabledIndex(options: readonly ComboboxOption[]): number {
   return -1
 }
 
-export function Combobox({
-  options,
-  value,
-  onValueChange,
-  placeholder = 'Pilih opsi...',
-  searchPlaceholder = 'Cari...',
-  emptyMessage = 'Tidak ditemukan.',
-  id,
-  name,
-  disabled = false,
-  className,
-  contentClassName,
-  'aria-label': ariaLabel,
-  'aria-labelledby': ariaLabelledBy,
-  'aria-describedby': ariaDescribedBy,
-  'aria-invalid': ariaInvalid,
-  'aria-required': ariaRequired,
-  searchable = true,
-  defaultOpen = false,
-  ref,
-}: ComboboxProps) {
-  const [open, setOpen] = useState(defaultOpen)
-  const [isClosing, setIsClosing] = useState(false)
-  const [query, setQuery] = useState('')
-  const [activeIndex, setActiveIndex] = useState(-1)
-  const mounted = useIsClient()
-  const [coords, setCoords] = useState<{
-    top: number
-    left: number
-    minWidth: number
-    side: 'top' | 'bottom'
-  } | null>(null)
+type ComboboxCoords = {
+  top: number
+  left: number
+  minWidth: number
+  side: 'top' | 'bottom'
+}
 
-  const listboxId = useId()
-  const triggerRef = useRef<HTMLButtonElement | null>(null)
-  const positionRef = useRef<HTMLDivElement | null>(null)
-  const contentRef = useRef<HTMLDivElement | null>(null)
-  const inputRef = useRef<HTMLInputElement | null>(null)
-  const listboxRef = useRef<HTMLDivElement | null>(null)
+function prefersReducedMotion(): boolean {
+  return (
+    typeof window !== 'undefined' &&
+    typeof window.matchMedia === 'function' &&
+    window.matchMedia('(prefers-reduced-motion: reduce)').matches
+  )
+}
+
+function normalizeAriaBoolean(val: boolean | 'true' | 'false' | undefined): 'true' | undefined {
+  return val === true || val === 'true' ? 'true' : undefined
+}
+
+function filterComboboxOptions(
+  options: readonly ComboboxOption[],
+  query: string,
+  searchable: boolean,
+): readonly ComboboxOption[] {
+  const normalizedQuery = query.trim().toLowerCase()
+  if (!searchable || normalizedQuery.length === 0) return options
+  return options.filter(
+    (option) =>
+      option.label.toLowerCase().includes(normalizedQuery) ||
+      option.keywords?.some((keyword) => keyword.toLowerCase().includes(normalizedQuery)),
+  )
+}
+
+function resolveInitialOptionIndex(
+  options: readonly ComboboxOption[],
+  value: string,
+  initialHighlight: 'selected' | 'first' | 'last',
+): number {
+  if (initialHighlight === 'last') return findLastEnabledIndex(options)
+  if (initialHighlight === 'first') return findFirstEnabledIndex(options)
+  const selectedIdx = options.findIndex((option) => option.value === value && !option.disabled)
+  return selectedIdx >= 0 ? selectedIdx : findFirstEnabledIndex(options)
+}
+
+function computeComboboxCoords(
+  triggerEl: HTMLButtonElement,
+  positionEl: HTMLDivElement,
+  lockedSide: 'top' | 'bottom' | null,
+): ComboboxCoords {
+  const triggerRect = triggerEl.getBoundingClientRect()
+  const contentWidth = positionEl.offsetWidth
+  const contentHeight = positionEl.offsetHeight
+  const vw = window.innerWidth
+  const vh = window.innerHeight
+
+  const spaceBelow = vh - triggerRect.bottom - SIDE_OFFSET - VIEWPORT_PADDING
+  const spaceAbove = triggerRect.top - SIDE_OFFSET - VIEWPORT_PADDING
+
+  const side: 'top' | 'bottom' =
+    lockedSide ?? (contentHeight > spaceBelow && spaceAbove > spaceBelow ? 'top' : 'bottom')
+
+  const rawTop =
+    side === 'bottom'
+      ? triggerRect.bottom + SIDE_OFFSET
+      : triggerRect.top - contentHeight - SIDE_OFFSET
+  const maxTop = Math.max(VIEWPORT_PADDING, vh - contentHeight - VIEWPORT_PADDING)
+  const top = Math.min(Math.max(VIEWPORT_PADDING, rawTop), maxTop)
+
+  const maxLeft = Math.max(VIEWPORT_PADDING, vw - contentWidth - VIEWPORT_PADDING)
+  const left = Math.min(Math.max(VIEWPORT_PADDING, triggerRect.left), maxLeft)
+
+  return { top, left, minWidth: triggerRect.width, side }
+}
+
+function useComboboxPositioning(options: {
+  isOpen: boolean
+  mounted: boolean
+  triggerRef: RefObject<HTMLButtonElement | null>
+  positionRef: RefObject<HTMLDivElement | null>
+  contentRef: RefObject<HTMLDivElement | null>
+}) {
+  const { isOpen, mounted, triggerRef, positionRef, contentRef } = options
+  const [coords, setCoords] = useState<ComboboxCoords | null>(null)
   const lockedSideRef = useRef<'top' | 'bottom' | null>(null)
-  const hasFocusedPopupRef = useRef(false)
 
-  const isOpen = open && !disabled
-  const shouldRenderPopup = isOpen || (mounted && isClosing)
-
-  const selectedOption = useMemo(
-    () => options.find((option) => option.value === value),
-    [options, value],
-  )
-
-  const filteredOptions = useMemo(() => {
-    const normalizedQuery = query.trim().toLowerCase()
-    if (!searchable || normalizedQuery.length === 0) return options
-    return options.filter((option) => {
-      if (option.label.toLowerCase().includes(normalizedQuery)) return true
-      return option.keywords?.some((keyword) => keyword.toLowerCase().includes(normalizedQuery))
-    })
-  }, [options, query, searchable])
-
-  const openPopup = useCallback(
-    (initialHighlight: 'selected' | 'first' | 'last' = 'selected') => {
-      if (disabled) return
-      setQuery('')
-      let nextIndex = -1
-      if (initialHighlight === 'last') {
-        nextIndex = findLastEnabledIndex(options)
-      } else if (initialHighlight === 'first') {
-        nextIndex = findFirstEnabledIndex(options)
-      } else {
-        const selectedIdx = options.findIndex(
-          (option) => option.value === value && !option.disabled,
-        )
-        nextIndex = selectedIdx >= 0 ? selectedIdx : findFirstEnabledIndex(options)
-      }
-      setActiveIndex(nextIndex)
-      setIsClosing(false)
-      setOpen(true)
-    },
-    [disabled, options, value],
-  )
-
-  const finishClosing = useCallback(() => {
-    setIsClosing(false)
+  const clearPosition = useCallback(() => {
     lockedSideRef.current = null
     setCoords(null)
   }, [])
-
-  const closePopup = useCallback(
-    (restoreFocus = false) => {
-      const prefersReducedMotion =
-        typeof window !== 'undefined' &&
-        typeof window.matchMedia === 'function' &&
-        window.matchMedia('(prefers-reduced-motion: reduce)').matches
-
-      if (mounted && open && coords && !prefersReducedMotion) {
-        setIsClosing(true)
-      } else {
-        finishClosing()
-      }
-      setOpen(false)
-      setQuery('')
-      if (restoreFocus) {
-        triggerRef.current?.focus()
-      }
-    },
-    [coords, finishClosing, mounted, open],
-  )
-
-  const selectOption = useCallback(
-    (nextValue: string) => {
-      onValueChange(nextValue)
-      closePopup(true)
-    },
-    [closePopup, onValueChange],
-  )
 
   const updatePosition = useCallback(() => {
     if (typeof window === 'undefined') return
@@ -359,40 +334,11 @@ export function Combobox({
     const positionEl = positionRef.current ?? contentRef.current
     if (!triggerEl || !positionEl) return
 
-    const triggerRect = triggerEl.getBoundingClientRect()
-    const contentWidth = positionEl.offsetWidth
-    const contentHeight = positionEl.offsetHeight
-    const vw = window.innerWidth
-    const vh = window.innerHeight
-
-    const spaceBelow = vh - triggerRect.bottom - SIDE_OFFSET - VIEWPORT_PADDING
-    const spaceAbove = triggerRect.top - SIDE_OFFSET - VIEWPORT_PADDING
-
-    let side: 'top' | 'bottom' = lockedSideRef.current ?? 'bottom'
+    const next = computeComboboxCoords(triggerEl, positionEl, lockedSideRef.current)
     if (!lockedSideRef.current) {
-      if (contentHeight > spaceBelow && spaceAbove > spaceBelow) {
-        side = 'top'
-      }
-      lockedSideRef.current = side
+      lockedSideRef.current = next.side
     }
 
-    let top =
-      side === 'bottom'
-        ? triggerRect.bottom + SIDE_OFFSET
-        : triggerRect.top - contentHeight - SIDE_OFFSET
-    const maxTop = Math.max(VIEWPORT_PADDING, vh - contentHeight - VIEWPORT_PADDING)
-    top = Math.min(Math.max(VIEWPORT_PADDING, top), maxTop)
-
-    let left = triggerRect.left
-    const maxLeft = Math.max(VIEWPORT_PADDING, vw - contentWidth - VIEWPORT_PADDING)
-    left = Math.min(Math.max(VIEWPORT_PADDING, left), maxLeft)
-
-    const next = {
-      top,
-      left,
-      minWidth: triggerRect.width,
-      side,
-    }
     setCoords((prev) =>
       prev &&
       prev.top === next.top &&
@@ -402,20 +348,10 @@ export function Combobox({
         ? prev
         : next,
     )
-  }, [])
-
-  useEffect(() => {
-    if (!isClosing || typeof window === 'undefined') return
-    const timer = window.setTimeout(() => {
-      finishClosing()
-    }, 200)
-    return () => window.clearTimeout(timer)
-  }, [finishClosing, isClosing])
+  }, [contentRef, positionRef, triggerRef])
 
   useIsomorphicLayoutEffect(() => {
-    if (!isOpen || !mounted) {
-      return
-    }
+    if (!isOpen || !mounted) return
 
     lockedSideRef.current = null
     updatePosition()
@@ -434,28 +370,18 @@ export function Combobox({
       window.removeEventListener('resize', updatePosition)
       window.removeEventListener('scroll', updatePosition, true)
     }
-  }, [isOpen, mounted, updatePosition])
+  }, [isOpen, mounted, positionRef, triggerRef, updatePosition])
 
-  useEffect(() => {
-    if (!isOpen) {
-      hasFocusedPopupRef.current = false
-      return
-    }
-    if (!coords || hasFocusedPopupRef.current) return
-    hasFocusedPopupRef.current = true
-    const focusTarget = searchable ? inputRef.current : listboxRef.current
-    focusTarget?.focus({ preventScroll: true })
-  }, [coords, isOpen, searchable])
+  return { coords, clearPosition }
+}
 
-  useEffect(() => {
-    if (!isOpen || activeIndex < 0) return
-    const activeEl = listboxRef.current?.querySelector<HTMLElement>(
-      `#${CSS.escape(`${listboxId}-option-${activeIndex}`)}`,
-    )
-    if (activeEl && typeof activeEl.scrollIntoView === 'function') {
-      activeEl.scrollIntoView({ block: 'nearest' })
-    }
-  }, [isOpen, activeIndex, listboxId])
+function useComboboxDismissEffects(options: {
+  isOpen: boolean
+  triggerRef: RefObject<HTMLButtonElement | null>
+  contentRef: RefObject<HTMLDivElement | null>
+  closePopup: (restoreFocus?: boolean) => void
+}) {
+  const { isOpen, triggerRef, contentRef, closePopup } = options
 
   useEffect(() => {
     if (!isOpen || typeof document === 'undefined') return
@@ -483,7 +409,276 @@ export function Combobox({
       document.removeEventListener('keydown', closeOnDocumentEscape, true)
       document.removeEventListener('pointerdown', closeOnOutsidePointerDown, true)
     }
-  }, [isOpen, closePopup])
+  }, [closePopup, contentRef, isOpen, triggerRef])
+}
+
+function buildPopupStyle(
+  mounted: boolean,
+  activeCoords: ComboboxCoords | null,
+  isClosing: boolean,
+) {
+  if (!mounted) return undefined
+  return {
+    position: 'fixed' as const,
+    top: activeCoords?.top ?? -9999,
+    left: activeCoords?.left ?? -9999,
+    minWidth: activeCoords?.minWidth,
+    maxWidth: 'calc(100vw - 16px)',
+    visibility: (activeCoords ? 'visible' : 'hidden') as 'visible' | 'hidden',
+    pointerEvents: isClosing ? ('none' as const) : undefined,
+  }
+}
+
+function ComboboxPopupLayer({
+  shouldRender,
+  mounted,
+  isClosing,
+  coords,
+  positionRef,
+  contentRef,
+  inputRef,
+  listboxRef,
+  contentClassName,
+  searchable,
+  query,
+  searchPlaceholder,
+  listboxId,
+  activeOptionId,
+  ariaLabelledBy,
+  ariaLabel,
+  emptyMessage,
+  filteredOptions,
+  value,
+  activeIndex,
+  onQueryChange,
+  onOptionKeyDown,
+  onHoverIndex,
+  onSelectValue,
+  onFinishClosing,
+}: {
+  shouldRender: boolean
+  mounted: boolean
+  isClosing: boolean
+  coords: ComboboxCoords | null
+  positionRef: RefObject<HTMLDivElement | null>
+  contentRef: RefObject<HTMLDivElement | null>
+  inputRef: RefObject<HTMLInputElement | null>
+  listboxRef: RefObject<HTMLDivElement | null>
+  contentClassName?: string
+  searchable: boolean
+  query: string
+  searchPlaceholder: string
+  listboxId: string
+  activeOptionId?: string
+  ariaLabelledBy?: string
+  ariaLabel?: string
+  emptyMessage: string
+  filteredOptions: readonly ComboboxOption[]
+  value: string
+  activeIndex: number
+  onQueryChange: (nextQuery: string) => void
+  onOptionKeyDown: (event: ReactKeyboardEvent<HTMLElement>) => void
+  onHoverIndex: (index: number) => void
+  onSelectValue: (nextValue: string) => void
+  onFinishClosing: () => void
+}) {
+  if (!shouldRender) return null
+
+  const isPositioned = !mounted || Boolean(coords)
+  const popupState = isClosing ? 'closed' : isPositioned ? 'open' : undefined
+
+  const popup = (
+    <div
+      ref={positionRef}
+      data-slot="combobox-positioner"
+      className={cn('z-60', !mounted && 'absolute mt-1.5 w-full')}
+      style={buildPopupStyle(mounted, coords, isClosing)}
+    >
+      <ComboboxContent
+        ref={contentRef}
+        data-side={coords?.side ?? 'bottom'}
+        data-state={popupState}
+        className={cn(!isPositioned && 'opacity-0', contentClassName)}
+        onAnimationEnd={(event) => {
+          if (event.target !== event.currentTarget) return
+          if (isClosing) onFinishClosing()
+        }}
+      >
+        {searchable ? (
+          <ComboboxInput
+            ref={inputRef}
+            value={query}
+            placeholder={searchPlaceholder}
+            aria-label={searchPlaceholder}
+            aria-controls={listboxId}
+            aria-activedescendant={activeOptionId}
+            onChange={(event) => onQueryChange(event.target.value)}
+            onKeyDown={onOptionKeyDown}
+          />
+        ) : null}
+
+        <ComboboxList
+          ref={listboxRef}
+          id={listboxId}
+          tabIndex={searchable ? -1 : 0}
+          aria-labelledby={ariaLabelledBy}
+          aria-label={ariaLabel}
+          aria-activedescendant={!searchable ? activeOptionId : undefined}
+          onKeyDown={!searchable ? onOptionKeyDown : undefined}
+        >
+          {filteredOptions.length === 0 ? (
+            <ComboboxEmpty>{emptyMessage}</ComboboxEmpty>
+          ) : (
+            filteredOptions.map((option, index) => (
+              <ComboboxItem
+                key={option.value}
+                id={`${listboxId}-option-${index}`}
+                selected={option.value === value}
+                highlighted={index === activeIndex}
+                disabled={option.disabled}
+                onMouseEnter={() => {
+                  if (!option.disabled) onHoverIndex(index)
+                }}
+                onClick={() => {
+                  if (!option.disabled) onSelectValue(option.value)
+                }}
+              >
+                {option.label}
+              </ComboboxItem>
+            ))
+          )}
+        </ComboboxList>
+      </ComboboxContent>
+    </div>
+  )
+
+  return mounted && typeof document !== 'undefined' ? createPortal(popup, document.body) : popup
+}
+
+export function Combobox({
+  options,
+  value,
+  onValueChange,
+  placeholder = 'Pilih opsi...',
+  searchPlaceholder = 'Cari...',
+  emptyMessage = 'Tidak ditemukan.',
+  id,
+  name,
+  disabled = false,
+  className,
+  contentClassName,
+  'aria-label': ariaLabel,
+  'aria-labelledby': ariaLabelledBy,
+  'aria-describedby': ariaDescribedBy,
+  'aria-invalid': ariaInvalid,
+  'aria-required': ariaRequired,
+  searchable = true,
+  defaultOpen = false,
+  ref,
+}: ComboboxProps) {
+  const [open, setOpen] = useState(defaultOpen)
+  const [isClosing, setIsClosing] = useState(false)
+  const [query, setQuery] = useState('')
+  const [activeIndex, setActiveIndex] = useState(-1)
+  const mounted = useIsClient()
+
+  const listboxId = useId()
+  const triggerRef = useRef<HTMLButtonElement | null>(null)
+  const positionRef = useRef<HTMLDivElement | null>(null)
+  const contentRef = useRef<HTMLDivElement | null>(null)
+  const inputRef = useRef<HTMLInputElement | null>(null)
+  const listboxRef = useRef<HTMLDivElement | null>(null)
+  const hasFocusedPopupRef = useRef(false)
+
+  const isOpen = open && !disabled
+  const shouldRenderPopup = isOpen || (mounted && isClosing)
+
+  const { coords, clearPosition } = useComboboxPositioning({
+    isOpen,
+    mounted,
+    triggerRef,
+    positionRef,
+    contentRef,
+  })
+
+  const selectedOption = useMemo(
+    () => options.find((option) => option.value === value),
+    [options, value],
+  )
+
+  const filteredOptions = useMemo(
+    () => filterComboboxOptions(options, query, searchable),
+    [options, query, searchable],
+  )
+
+  const openPopup = useCallback(
+    (initialHighlight: 'selected' | 'first' | 'last' = 'selected') => {
+      if (disabled) return
+      setQuery('')
+      setActiveIndex(resolveInitialOptionIndex(options, value, initialHighlight))
+      setIsClosing(false)
+      setOpen(true)
+    },
+    [disabled, options, value],
+  )
+
+  const finishClosing = useCallback(() => {
+    setIsClosing(false)
+    clearPosition()
+  }, [clearPosition])
+
+  const closePopup = useCallback(
+    (restoreFocus = false) => {
+      if (mounted && open && coords && !prefersReducedMotion()) {
+        setIsClosing(true)
+      } else {
+        finishClosing()
+      }
+      setOpen(false)
+      setQuery('')
+      if (restoreFocus) {
+        triggerRef.current?.focus()
+      }
+    },
+    [coords, finishClosing, mounted, open],
+  )
+
+  const selectOption = useCallback(
+    (nextValue: string) => {
+      onValueChange(nextValue)
+      closePopup(true)
+    },
+    [closePopup, onValueChange],
+  )
+
+  useEffect(() => {
+    if (!isClosing || typeof window === 'undefined') return
+    const timer = window.setTimeout(() => finishClosing(), 200)
+    return () => window.clearTimeout(timer)
+  }, [finishClosing, isClosing])
+
+  useEffect(() => {
+    if (!isOpen) {
+      hasFocusedPopupRef.current = false
+      return
+    }
+    if (!coords || hasFocusedPopupRef.current) return
+    hasFocusedPopupRef.current = true
+    const focusTarget = searchable ? inputRef.current : listboxRef.current
+    focusTarget?.focus({ preventScroll: true })
+  }, [coords, isOpen, searchable])
+
+  useEffect(() => {
+    if (!isOpen || activeIndex < 0) return
+    const activeEl = listboxRef.current?.querySelector<HTMLElement>(
+      `#${CSS.escape(`${listboxId}-option-${activeIndex}`)}`,
+    )
+    if (activeEl && typeof activeEl.scrollIntoView === 'function') {
+      activeEl.scrollIntoView({ block: 'nearest' })
+    }
+  }, [isOpen, activeIndex, listboxId])
+
+  useComboboxDismissEffects({ isOpen, triggerRef, contentRef, closePopup })
 
   const togglePopup = () => {
     if (disabled) return
@@ -504,44 +699,47 @@ export function Combobox({
       if (!isOpen) openPopup('last')
     } else if (event.key === 'Enter' || event.key === ' ') {
       event.preventDefault()
-      if (isOpen) {
-        closePopup(false)
-      } else {
-        openPopup('selected')
-      }
+      togglePopup()
     }
   }
 
   const navigateOptionsOnKeyDown = (event: ReactKeyboardEvent<HTMLElement>) => {
-    if (event.key === 'ArrowDown') {
-      event.preventDefault()
-      setActiveIndex((prev) => findNextEnabledIndex(filteredOptions, prev, 1))
-    } else if (event.key === 'ArrowUp') {
-      event.preventDefault()
-      setActiveIndex((prev) =>
-        prev < 0
-          ? findLastEnabledIndex(filteredOptions)
-          : findNextEnabledIndex(filteredOptions, prev, -1),
-      )
-    } else if (event.key === 'Home' && !searchable) {
-      event.preventDefault()
-      setActiveIndex(findFirstEnabledIndex(filteredOptions))
-    } else if (event.key === 'End' && !searchable) {
-      event.preventDefault()
-      setActiveIndex(findLastEnabledIndex(filteredOptions))
-    } else if (event.key === 'Enter') {
-      event.preventDefault()
-      const activeOption = filteredOptions[activeIndex]
-      if (activeOption && !activeOption.disabled) {
-        selectOption(activeOption.value)
-      }
-    } else if (event.key === 'Escape') {
-      event.preventDefault()
-      event.stopPropagation()
-      closePopup(true)
-    } else if (event.key === 'Tab') {
-      closePopup(false)
+    const handlers: Record<string, () => void> = {
+      ArrowDown: () => {
+        event.preventDefault()
+        setActiveIndex((prev) => findNextEnabledIndex(filteredOptions, prev, 1))
+      },
+      ArrowUp: () => {
+        event.preventDefault()
+        setActiveIndex((prev) =>
+          prev < 0
+            ? findLastEnabledIndex(filteredOptions)
+            : findNextEnabledIndex(filteredOptions, prev, -1),
+        )
+      },
+      Home: () => {
+        if (searchable) return
+        event.preventDefault()
+        setActiveIndex(findFirstEnabledIndex(filteredOptions))
+      },
+      End: () => {
+        if (searchable) return
+        event.preventDefault()
+        setActiveIndex(findLastEnabledIndex(filteredOptions))
+      },
+      Enter: () => {
+        event.preventDefault()
+        const activeOption = filteredOptions[activeIndex]
+        if (activeOption && !activeOption.disabled) selectOption(activeOption.value)
+      },
+      Escape: () => {
+        event.preventDefault()
+        event.stopPropagation()
+        closePopup(true)
+      },
+      Tab: () => closePopup(false),
     }
+    handlers[event.key]?.()
   }
 
   const activeOptionId =
@@ -549,123 +747,9 @@ export function Combobox({
       ? `${listboxId}-option-${activeIndex}`
       : undefined
 
-  const normalizedAriaInvalid =
-    ariaInvalid === true || ariaInvalid === 'true' ? ('true' as const) : undefined
-  const normalizedAriaRequired =
-    ariaRequired === true || ariaRequired === 'true' ? ('true' as const) : undefined
-
-  const activeCoords = coords
-  const isPositioned = !mounted || Boolean(activeCoords)
-  const popupState = isClosing ? 'closed' : isPositioned ? 'open' : undefined
-  const popupStyle = mounted
-    ? {
-        position: 'fixed' as const,
-        top: activeCoords?.top ?? -9999,
-        left: activeCoords?.left ?? -9999,
-        minWidth: activeCoords?.minWidth,
-        maxWidth: 'calc(100vw - 16px)',
-        visibility: (activeCoords ? 'visible' : 'hidden') as 'visible' | 'hidden',
-        pointerEvents: isClosing ? ('none' as const) : undefined,
-      }
-    : undefined
-
-  const searchInputNode = searchable ? (
-    <ComboboxInput
-      ref={inputRef}
-      value={query}
-      placeholder={searchPlaceholder}
-      aria-label={searchPlaceholder}
-      aria-controls={listboxId}
-      aria-activedescendant={activeOptionId}
-      onChange={(event) => {
-        const nextQuery = event.target.value
-        setQuery(nextQuery)
-        const normalized = nextQuery.trim().toLowerCase()
-        const nextOptions =
-          normalized.length === 0
-            ? options
-            : options.filter(
-                (option) =>
-                  option.label.toLowerCase().includes(normalized) ||
-                  option.keywords?.some((keyword) => keyword.toLowerCase().includes(normalized)),
-              )
-        setActiveIndex(findFirstEnabledIndex(nextOptions))
-      }}
-      onKeyDown={navigateOptionsOnKeyDown}
-    />
-  ) : null
-
-  const optionListContent =
-    filteredOptions.length === 0 ? (
-      <ComboboxEmpty>{emptyMessage}</ComboboxEmpty>
-    ) : (
-      filteredOptions.map((option, index) => {
-        const isSelected = option.value === value
-        const isHighlighted = index === activeIndex
-        return (
-          <ComboboxItem
-            key={option.value}
-            id={`${listboxId}-option-${index}`}
-            selected={isSelected}
-            highlighted={isHighlighted}
-            disabled={option.disabled}
-            onMouseEnter={() => {
-              if (!option.disabled) setActiveIndex(index)
-            }}
-            onClick={() => {
-              if (!option.disabled) selectOption(option.value)
-            }}
-          >
-            {option.label}
-          </ComboboxItem>
-        )
-      })
-    )
-
-  const popup = shouldRenderPopup ? (
-    <div
-      ref={positionRef}
-      data-slot="combobox-positioner"
-      className={cn('z-60', !mounted && 'absolute mt-1.5 w-full')}
-      style={popupStyle}
-    >
-      <ComboboxContent
-        ref={contentRef}
-        data-side={activeCoords?.side ?? 'bottom'}
-        data-state={popupState}
-        className={cn(!isPositioned && 'opacity-0', contentClassName)}
-        onAnimationEnd={(event) => {
-          if (event.target !== event.currentTarget) return
-          if (isClosing) finishClosing()
-        }}
-      >
-        {searchInputNode}
-
-        <ComboboxList
-          ref={listboxRef}
-          id={listboxId}
-          tabIndex={searchable ? -1 : 0}
-          aria-labelledby={ariaLabelledBy}
-          aria-label={ariaLabel}
-          aria-activedescendant={!searchable ? activeOptionId : undefined}
-          onKeyDown={!searchable ? navigateOptionsOnKeyDown : undefined}
-        >
-          {optionListContent}
-        </ComboboxList>
-      </ComboboxContent>
-    </div>
-  ) : null
-
-  const hiddenInput = name ? (
-    <input type="hidden" name={name} value={value} disabled={disabled} />
-  ) : null
-  const triggerLabel = selectedOption ? selectedOption.label : placeholder
-  const renderedPopup =
-    mounted && typeof document !== 'undefined' && popup ? createPortal(popup, document.body) : popup
-
   return (
     <div className={cn('relative w-full', !mounted && isOpen && 'z-60')}>
-      {hiddenInput}
+      {name ? <input type="hidden" name={name} value={value} disabled={disabled} /> : null}
       <ComboboxTrigger
         ref={composeRefs(triggerRef, ref)}
         id={id}
@@ -676,20 +760,51 @@ export function Combobox({
         aria-label={ariaLabel}
         aria-labelledby={ariaLabelledBy}
         aria-describedby={ariaDescribedBy}
-        aria-invalid={normalizedAriaInvalid}
-        aria-required={normalizedAriaRequired}
+        aria-invalid={normalizeAriaBoolean(ariaInvalid)}
+        aria-required={normalizeAriaBoolean(ariaRequired)}
         disabled={disabled}
         className={className}
         onClick={togglePopup}
         onKeyDown={openPopupOnTriggerKeyDown}
       >
         <span className={cn('min-w-0 truncate', !selectedOption && 'text-muted-foreground')}>
-          {triggerLabel}
+          {selectedOption ? selectedOption.label : placeholder}
         </span>
         <ChevronsUpDownIcon className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
       </ComboboxTrigger>
 
-      {renderedPopup}
+      <ComboboxPopupLayer
+        shouldRender={shouldRenderPopup}
+        mounted={mounted}
+        isClosing={isClosing}
+        coords={coords}
+        positionRef={positionRef}
+        contentRef={contentRef}
+        inputRef={inputRef}
+        listboxRef={listboxRef}
+        contentClassName={contentClassName}
+        searchable={searchable}
+        query={query}
+        searchPlaceholder={searchPlaceholder}
+        listboxId={listboxId}
+        activeOptionId={activeOptionId}
+        ariaLabelledBy={ariaLabelledBy}
+        ariaLabel={ariaLabel}
+        emptyMessage={emptyMessage}
+        filteredOptions={filteredOptions}
+        value={value}
+        activeIndex={activeIndex}
+        onQueryChange={(nextQuery) => {
+          setQuery(nextQuery)
+          setActiveIndex(
+            findFirstEnabledIndex(filterComboboxOptions(options, nextQuery, searchable)),
+          )
+        }}
+        onOptionKeyDown={navigateOptionsOnKeyDown}
+        onHoverIndex={setActiveIndex}
+        onSelectValue={selectOption}
+        onFinishClosing={finishClosing}
+      />
     </div>
   )
 }
