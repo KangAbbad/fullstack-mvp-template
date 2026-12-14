@@ -128,6 +128,41 @@ export type RefreshSessionOptions = {
   nowMs?: () => number
 }
 
+function serveCachedRefresh(
+  tokenHash: string,
+  nowMs: number,
+  ctx: AuthCookieContext,
+  options?: RefreshSessionOptions,
+): SerializedRefreshSuccess | null {
+  const cached = readCachedRefresh(tokenHash, nowMs)
+  if (!cached) return null
+  const tokens = toTokenSuccess(cached)
+  const { expiresAt } = applyTokensForRequest(tokens, ctx, options?.applyCookies)
+  return { ok: true, tokens, expiresAt }
+}
+
+function handleRefreshGrantFailure(input: {
+  status: number
+  tokenHash: string
+  nowMs: number
+  ctx: AuthCookieContext
+  messages: ReturnType<typeof getMessages>
+  options?: RefreshSessionOptions | undefined
+}): SerializedRefreshResult {
+  const { status, tokenHash, nowMs, ctx, messages, options } = input
+  if (status !== 429) {
+    const raceCached = serveCachedRefresh(tokenHash, nowMs, ctx, options)
+    if (raceCached) return raceCached
+    clearSessionCookies(ctx)
+  }
+
+  return {
+    ok: false,
+    status: status === 429 ? 429 : 401,
+    message: status === 429 ? messages.auth.rateLimited : messages.api.unauthorized,
+  }
+}
+
 /**
  * Cloudflare `workerd`-safe token refresh:
  * - Never shares in-flight `fetch()` Promises across `Request` contexts.
@@ -149,12 +184,8 @@ export async function refreshSessionSerialized(
   }
 
   const tokenHash = await hashRefreshToken(refreshToken)
-  const cached = readCachedRefresh(tokenHash, now())
-  if (cached) {
-    const tokens = toTokenSuccess(cached)
-    const { expiresAt } = applyTokensForRequest(tokens, ctx, options?.applyCookies)
-    return { ok: true, tokens, expiresAt }
-  }
+  const cached = serveCachedRefresh(tokenHash, now(), ctx, options)
+  if (cached) return cached
 
   const getEnv = options?.getEnv ?? (() => getAuthServerEnv(options?.bindings))
   const createClient = options?.createClient ?? createAuthRestClient
@@ -169,21 +200,14 @@ export async function refreshSessionSerialized(
   const result = await client.refreshGrant(refreshToken)
 
   if (!result.ok) {
-    if (result.error.status !== 429) {
-      const raceCached = readCachedRefresh(tokenHash, now())
-      if (raceCached) {
-        const tokens = toTokenSuccess(raceCached)
-        const { expiresAt } = applyTokensForRequest(tokens, ctx, options?.applyCookies)
-        return { ok: true, tokens, expiresAt }
-      }
-      clearSessionCookies(ctx)
-    }
-
-    return {
-      ok: false,
-      status: result.error.status === 429 ? 429 : 401,
-      message: result.error.status === 429 ? messages.auth.rateLimited : messages.api.unauthorized,
-    }
+    return handleRefreshGrantFailure({
+      status: result.error.status,
+      tokenHash,
+      nowMs: now(),
+      ctx,
+      messages,
+      options,
+    })
   }
 
   const { expiresAt } = applyTokensForRequest(result.data, ctx, options?.applyCookies)

@@ -9,7 +9,7 @@
     "preview": "vite preview",
     "generate-routes": "tsr generate",
     "typecheck": "tsr generate && tsc --noEmit -p tsconfig.json",
-    "cf-typegen": "wrangler types"
+    "cf-typegen": "cf workers types"
   },
   "dependencies": {
     "@base-ui/react": "^1.9.0",
@@ -27,14 +27,14 @@
     "echarts": "^6.1.0",
     "embla-carousel-react": "^8.6.0",
     "lucide-react": "^1.74.0",
-    "motion": "^15.0.2",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "tailwind-merge": "^3.7.0",
     "zod": "^4.6.7"
   },
   "devDependencies": {
-    "@cloudflare/vite-plugin": "^1.69.1",
+    "@cloudflare/vite-plugin": "^2.0.3",
+    "cf": "^1.1.0",
     "@tailwindcss/vite": "^4.3.5",
     "@tanstack/router-cli": "^1.168.0",
     "@types/node": "^26.6.6",

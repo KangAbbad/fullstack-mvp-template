@@ -160,6 +160,23 @@ export type PaginationLinkProps = {
   rel?: string
 } & ComponentProps<'button'>
 
+function buildPaginationLinkClasses(
+  size: 'icon' | 'default',
+  isActive: boolean,
+  disabled: boolean,
+  className?: string,
+): string {
+  return cn(
+    'inline-flex cursor-pointer items-center justify-center rounded-lg text-sm whitespace-nowrap tabular-nums transition-all focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background focus-visible:outline-none',
+    size === 'icon' ? 'h-9 min-w-9 px-2.5' : 'h-9 px-3',
+    isActive
+      ? 'border border-input bg-card bg-secondary font-semibold text-secondary-foreground shadow-xs'
+      : 'font-medium text-muted-foreground hover:bg-muted/60 hover:text-foreground',
+    disabled && 'pointer-events-none opacity-50',
+    className,
+  )
+}
+
 export function PaginationLink({
   className,
   isActive = false,
@@ -170,57 +187,32 @@ export function PaginationLink({
   type = 'button',
   ...props
 }: PaginationLinkProps) {
-  const classes = cn(
-    'inline-flex cursor-pointer items-center justify-center rounded-lg text-sm whitespace-nowrap tabular-nums transition-all focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background focus-visible:outline-none',
-    size === 'icon' ? 'h-9 min-w-9 px-2.5' : 'h-9 px-3',
-    isActive
-      ? 'border border-input bg-card bg-secondary font-semibold text-secondary-foreground shadow-xs'
-      : 'font-medium text-muted-foreground hover:bg-muted/60 hover:text-foreground',
-    disabled && 'pointer-events-none opacity-50',
-    className,
-  )
+  const classes = buildPaginationLinkClasses(size, isActive, disabled, className)
+  const sharedProps = {
+    'data-slot': 'pagination-link',
+    'data-active': isActive || undefined,
+    'aria-current': isActive ? ('page' as const) : undefined,
+    'aria-disabled': disabled || undefined,
+    className: classes,
+  }
 
   if (asChild) {
-    return (
-      <Slot
-        data-slot="pagination-link"
-        data-active={isActive || undefined}
-        aria-current={isActive ? 'page' : undefined}
-        aria-disabled={disabled || undefined}
-        className={classes}
-        {...props}
-      />
-    )
+    return <Slot {...sharedProps} {...props} />
   }
 
   if (href !== undefined) {
     const anchorProps = props as unknown as ComponentProps<'a'>
     return (
       <a
-        data-slot="pagination-link"
-        data-active={isActive || undefined}
-        aria-current={isActive ? 'page' : undefined}
-        aria-disabled={disabled || undefined}
+        {...sharedProps}
         href={disabled ? undefined : href}
         tabIndex={disabled ? -1 : anchorProps.tabIndex}
-        className={classes}
         {...anchorProps}
       />
     )
   }
 
-  return (
-    <button
-      type={type}
-      disabled={disabled}
-      data-slot="pagination-link"
-      data-active={isActive || undefined}
-      aria-current={isActive ? 'page' : undefined}
-      aria-disabled={disabled || undefined}
-      className={classes}
-      {...props}
-    />
-  )
+  return <button type={type} disabled={disabled} {...sharedProps} {...props} />
 }
 
 export type PaginationPreviousProps = PaginationLinkProps

@@ -361,7 +361,8 @@ function walkFiles(dir) {
       entry === "node_modules" ||
       entry === ".git" ||
       entry === "dist" ||
-      entry === ".wrangler"
+      entry === ".wrangler" ||
+      entry === ".cloudflare"
     ) {
       continue;
     }
@@ -1440,6 +1441,7 @@ async function main() {
           name !== ".git" &&
           name !== "dist" &&
           name !== ".wrangler" &&
+          name !== ".cloudflare" &&
           name !== "bun.lock" &&
           name !== "pnpm-lock.yaml" &&
           name !== "package-lock.json"
