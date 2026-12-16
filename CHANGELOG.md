@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.1.33-beta.2](https://github.com/KangAbbad/fullstack-mvp-template/compare/v0.1.32-beta.2...v0.1.33-beta.2) (2026-12-16)
+
+
+### Features
+
+* migrate default preset to b2I4aB5UZ6 and add ui:capture ([#23](https://github.com/KangAbbad/fullstack-mvp-template/issues/23)) ([1ad3908](https://github.com/KangAbbad/fullstack-mvp-template/commit/1ad3908878e546b45109223d611375a2f6d75825))
+
 ## [0.1.32-beta.2](https://github.com/KangAbbad/fullstack-mvp-template/compare/v0.1.31-beta.2...v0.1.32-beta.2) (2026-12-14)
 
 
