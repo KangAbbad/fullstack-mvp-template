@@ -1,5 +1,20 @@
 # Changelog
 
+## [0.1.34-beta.2](https://github.com/KangAbbad/fullstack-mvp-template/compare/v0.1.33-beta.2...v0.1.34-beta.2) (2026-12-16)
+
+
+### Features
+
+* adapt ShadCN UI enforcement rules, hooks, skill, and AST linter ([8789651](https://github.com/KangAbbad/fullstack-mvp-template/commit/8789651114de266066361094aba0b880cc63ba16))
+* **agents:** adapt ShadCN enforcement rules, lifecycle hooks, and skill ([fbee86e](https://github.com/KangAbbad/fullstack-mvp-template/commit/fbee86e60b839cabd1e922623136232ceb5b070c)), closes [#27](https://github.com/KangAbbad/fullstack-mvp-template/issues/27) [#31](https://github.com/KangAbbad/fullstack-mvp-template/issues/31)
+* **cli:** include ShadCN guardrails in sync-infra, evals, and CLI tests ([db2a58e](https://github.com/KangAbbad/fullstack-mvp-template/commit/db2a58e97de2957d02ae735d15c4df4117dc864e)), closes [#27](https://github.com/KangAbbad/fullstack-mvp-template/issues/27) [#32](https://github.com/KangAbbad/fullstack-mvp-template/issues/32)
+* **lint:** add zero-dependency UI guardrail linter and migrate profile input ([a78d17b](https://github.com/KangAbbad/fullstack-mvp-template/commit/a78d17b9fc4bf0d88e3c6ce7f22bd8055f661a87)), closes [#27](https://github.com/KangAbbad/fullstack-mvp-template/issues/27) [#30](https://github.com/KangAbbad/fullstack-mvp-template/issues/30)
+
+
+### Bug Fixes
+
+* **test:** stub package runner in stop-gate hook tests for Node-only CI ([00f1f88](https://github.com/KangAbbad/fullstack-mvp-template/commit/00f1f8894e6331d96c1e365a999163559b17d363)), closes [#27](https://github.com/KangAbbad/fullstack-mvp-template/issues/27) [#31](https://github.com/KangAbbad/fullstack-mvp-template/issues/31)
+
 ## [0.1.33-beta.2](https://github.com/KangAbbad/fullstack-mvp-template/compare/v0.1.32-beta.2...v0.1.33-beta.2) (2026-12-16)
 
 

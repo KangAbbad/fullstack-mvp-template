@@ -1,6 +1,6 @@
 {
   "name": "fullstack-mvp-template",
-  "version": "0.1.33-beta.2",
+  "version": "0.1.34-beta.2",
   "description": "Fullstack web application MVP template (React 19, TanStack Start, Hono, Drizzle, Cloudflare Workers + Hyperdrive + R2, Supabase Auth/Postgres, shadcn/ui) with a scaffolding CLI.",
   "type": "module",
   "bin": {
