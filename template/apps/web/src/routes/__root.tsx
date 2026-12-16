@@ -68,7 +68,7 @@ function RootDocument({ children }: { children: ReactNode }) {
 function NotFound() {
   return (
     <main className="mx-auto flex min-h-svh max-w-lg flex-col justify-center bg-background px-4 py-10 text-foreground">
-      <section className="rounded-[28px] border border-border bg-card p-6 text-card-foreground sm:p-8">
+      <section className="rounded-4xl border border-border bg-card p-6 text-card-foreground sm:p-8">
         <h1 className="font-display text-2xl font-bold tracking-[-0.02em] text-foreground">
           Halaman tidak ditemukan
         </h1>
@@ -78,7 +78,7 @@ function NotFound() {
         <div className="mt-6">
           <Link
             to="/"
-            className="inline-flex h-11 cursor-pointer items-center justify-center rounded-full bg-primary px-6 text-sm font-semibold text-primary-foreground transition-colors hover:bg-primary/90 active:scale-[0.98]"
+            className="inline-flex h-11 cursor-pointer items-center justify-center rounded-4xl bg-primary px-6 text-sm font-semibold text-primary-foreground transition-colors hover:bg-primary/90 active:scale-[0.98]"
           >
             Kembali ke dasbor
           </Link>
@@ -94,7 +94,7 @@ function RootError({ error, reset }: ErrorComponentProps) {
     <main className="mx-auto flex min-h-svh max-w-lg flex-col justify-center bg-background px-4 py-10 text-foreground">
       <section
         role="alert"
-        className="rounded-[28px] border border-border bg-card p-6 text-card-foreground sm:p-8"
+        className="rounded-4xl border border-border bg-card p-6 text-card-foreground sm:p-8"
       >
         <h1 className="font-display text-2xl font-bold tracking-[-0.02em] text-foreground">
           Terjadi kesalahan
@@ -111,13 +111,13 @@ function RootError({ error, reset }: ErrorComponentProps) {
           <button
             type="button"
             onClick={reset}
-            className="inline-flex h-11 cursor-pointer items-center justify-center rounded-full bg-primary px-6 text-sm font-semibold text-primary-foreground transition-colors hover:bg-primary/90 active:scale-[0.98]"
+            className="inline-flex h-11 cursor-pointer items-center justify-center rounded-4xl bg-primary px-6 text-sm font-semibold text-primary-foreground transition-colors hover:bg-primary/90 active:scale-[0.98]"
           >
             Coba lagi
           </button>
           <Link
             to="/"
-            className="inline-flex h-11 cursor-pointer items-center justify-center rounded-full border border-border px-6 text-sm font-semibold transition-colors hover:bg-muted active:scale-[0.98]"
+            className="inline-flex h-11 cursor-pointer items-center justify-center rounded-4xl border border-border px-6 text-sm font-semibold transition-colors hover:bg-muted active:scale-[0.98]"
           >
             Kembali ke beranda
           </Link>

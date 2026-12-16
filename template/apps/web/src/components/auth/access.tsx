@@ -251,7 +251,7 @@ export function OrganizationOnboarding() {
   return (
     <div className="mx-auto flex max-w-xl flex-col gap-6 py-6 sm:py-10">
       <div className="flex flex-col gap-3">
-        <div className="flex size-12 items-center justify-center rounded-full bg-warning-soft text-warning">
+        <div className="flex size-12 items-center justify-center rounded-4xl bg-warning-soft text-warning">
           <Building2Icon aria-hidden="true" className="size-6" />
         </div>
         <div>
@@ -347,7 +347,7 @@ export function Forbidden() {
   return (
     <div className="mx-auto max-w-lg py-10 sm:py-14">
       <Card className="p-6 sm:p-8">
-        <div className="mb-4 flex size-12 items-center justify-center rounded-full bg-destructive-soft text-destructive">
+        <div className="mb-4 flex size-12 items-center justify-center rounded-4xl bg-destructive-soft text-destructive">
           <ShieldAlertIcon aria-hidden="true" className="size-6" />
         </div>
         <h1 className="font-display text-2xl font-bold tracking-[-0.02em] text-foreground">
