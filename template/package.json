@@ -32,6 +32,7 @@
     "typecheck": "bun run --workspaces --if-present typecheck",
     "test": "vitest run",
     "test:e2e": "playwright test",
+    "ui:capture": "node scripts/capture-ui.mjs",
     "db:generate": "bun run --filter '@starter/api' db:generate",
     "db:migrate": "bun run --filter '@starter/api' db:migrate",
     "db:seed": "bun run --filter '@starter/api' db:seed",

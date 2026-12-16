@@ -150,7 +150,7 @@ function SessionError({ error }: ErrorComponentProps) {
 
   return (
     <main className="mx-auto flex min-h-svh max-w-lg flex-col justify-center px-4 py-10">
-      <section className="rounded-[28px] border border-border bg-card p-6 text-card-foreground sm:p-8">
+      <section className="rounded-4xl border border-border bg-card p-6 text-card-foreground sm:p-8">
         <h1 className="font-display text-2xl font-bold tracking-[-0.02em] text-foreground">
           Tidak bisa memuat sesi
         </h1>
@@ -158,7 +158,7 @@ function SessionError({ error }: ErrorComponentProps) {
         <div className="mt-6">
           <Link
             to="/login"
-            className="inline-flex h-11 cursor-pointer items-center justify-center rounded-full bg-primary px-6 text-sm font-semibold text-primary-foreground transition-colors hover:bg-primary/90 active:scale-[0.98]"
+            className="inline-flex h-11 cursor-pointer items-center justify-center rounded-4xl bg-primary px-6 text-sm font-semibold text-primary-foreground transition-colors hover:bg-primary/90 active:scale-[0.98]"
           >
             Kembali ke halaman masuk
           </Link>

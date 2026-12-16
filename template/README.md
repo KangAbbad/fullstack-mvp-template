@@ -50,6 +50,7 @@ For manual environment variable details, production setup, and Cloudflare/GitHub
 | `__PACKAGE_MANAGER__ run typecheck`        | Generate TanStack routes and run `tsc --noEmit`                                    |
 | `__PACKAGE_MANAGER__ run test`             | Run Vitest unit tests (isolated via in-memory repository)                          |
 | `__PACKAGE_MANAGER__ run test:e2e`         | Run Playwright smoke E2E tests (run `bunx playwright install chromium` once first) |
+| `__PACKAGE_MANAGER__ run ui:capture`       | Capture full-page screenshots for all public, protected, and 404 routes            |
 | `__PACKAGE_MANAGER__ run db:generate`      | Generate Drizzle SQL migrations from schema changes                                |
 | `__PACKAGE_MANAGER__ run db:migrate`       | Apply pending Drizzle migrations to the configured database                        |
 | `__PACKAGE_MANAGER__ run db:seed`          | Run the database seed script                                                       |

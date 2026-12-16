@@ -29,5 +29,6 @@ supabase/.env
 
 playwright-report/
 test-results/
+.ui-captures/
 .cursor/
 .gemini/
