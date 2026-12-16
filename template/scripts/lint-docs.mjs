@@ -4,7 +4,12 @@ import { fileURLToPath } from 'node:url'
 
 const DEFAULT_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 
-const SCAN_TARGETS = ['README.md', 'docs', '.agents/rules/project-context.md']
+const SCAN_TARGETS = [
+  'README.md',
+  'docs',
+  '.agents/rules/project-context.md',
+  '.agents/rules/shadcn-enforcement.md',
+]
 
 const DOMAIN_LEAK_PATTERNS = [
   {

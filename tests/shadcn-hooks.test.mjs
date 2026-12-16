@@ -72,13 +72,13 @@ function makeTempWorkspace(options = {}) {
   return { dir, webRoot };
 }
 
-function runHook(scriptPath, payload) {
+function runHook(scriptPath, payload, envOverrides = {}) {
   const input = typeof payload === "string" ? payload : JSON.stringify(payload);
   const out = execFileSync(process.execPath, [scriptPath], {
     input,
     encoding: "utf8",
     timeout: 15000,
-    env: { ...process.env },
+    env: { ...process.env, ...envOverrides },
   });
   return JSON.parse(out.trim());
 }
@@ -93,7 +93,7 @@ afterEach(() => {
 describe("session-start.mjs", () => {
   it("injects ShadCN session context for monorepo apps/web and detects pnpm", () => {
     const { dir } = makeTempWorkspace({ packageManager: "pnpm@9.15.0" });
-    const res = runHook(SESSION_START, { cwd: dir });
+    const res = runHook(SESSION_START, { cwd: dir }, { PATH: "" });
     const msg = res?.injectSteps?.[0]?.systemMessage?.systemMessage ?? "";
 
     assert.match(msg, /\[ShadCN Session Context\]/);
@@ -115,7 +115,7 @@ describe("session-start.mjs", () => {
       monorepo: false,
       lockfile: "package-lock.json",
     });
-    const res = runHook(SESSION_START, { cwd: dir });
+    const res = runHook(SESSION_START, { cwd: dir }, { PATH: "" });
     const msg = res?.injectSteps?.[0]?.systemMessage?.systemMessage ?? "";
 
     assert.match(msg, /pm=npm/);

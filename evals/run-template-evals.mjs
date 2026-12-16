@@ -33,9 +33,18 @@ const BINARY_EXTENSIONS = new Set([
 ]);
 
 const EXPECTED_AGENTS_FILES = [
+  "hooks.json",
+  "hooks/post-tool-use.mjs",
+  "hooks/pre-tool-use.mjs",
+  "hooks/session-start.mjs",
+  "hooks/stop-gate.mjs",
   "mcp_config.example.json",
   "rules/project-context.md",
+  "rules/shadcn-enforcement.md",
+  "skills/shadcn/SKILL.md",
 ];
+
+const ALLOWED_AGENTS_PREFIXES = ["skills/shadcn/"];
 
 const CLI_FORBIDDEN_TOKENS = [
   "REQUIRED_PLUGINS",
@@ -159,8 +168,8 @@ export function checkWebEnvIsolation(snapshot) {
 }
 
 /**
- * Rule 2: `template/.agents/` must contain only `rules/project-context.md` and
- * `mcp_config.example.json`.
+ * Rule 2: `template/.agents/` must contain only the bundled rules, hooks,
+ * MCP example, and files under `skills/shadcn/**` (no runtime caches or other skills).
  */
 export function checkAgentsLayout(snapshot) {
   const violations = [];
@@ -179,7 +188,10 @@ export function checkAgentsLayout(snapshot) {
   }
 
   for (const file of actual) {
-    if (!expectedSet.has(file)) {
+    const allowedByPrefix = ALLOWED_AGENTS_PREFIXES.some((prefix) =>
+      file.startsWith(prefix),
+    );
+    if (!expectedSet.has(file) && !allowedByPrefix) {
       violations.push(`Unexpected file in template/.agents/: ${file}`);
     }
   }

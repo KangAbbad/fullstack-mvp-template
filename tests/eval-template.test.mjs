@@ -7,6 +7,7 @@ import {
   gradeContextResponse,
 } from "../evals/context-cases.mjs";
 import {
+  checkAgentsLayout,
   checkRegressionGate,
   evaluateBaseline,
   loadRepoSnapshot,
@@ -138,6 +139,49 @@ describe("Layer 1: evals/run-template-evals.mjs", () => {
     assert.equal(report.failed, 5);
     assert.equal(report.fp, 5);
     assert.equal(report.gate.passed, false);
+  });
+
+  it("validates checkAgentsLayout across bundled skills/shadcn/**, missing required files, and runtime caches", () => {
+    const baseSnapshot = loadRepoSnapshot();
+    assert.equal(checkAgentsLayout(baseSnapshot).violated, false);
+
+    const withExtraShadcnSkillDoc = {
+      ...baseSnapshot,
+      agentsFiles: [
+        ...baseSnapshot.agentsFiles,
+        "skills/shadcn/extra-guide.md",
+      ],
+    };
+    assert.equal(checkAgentsLayout(withExtraShadcnSkillDoc).violated, false);
+
+    const withRuntimeCache = {
+      ...baseSnapshot,
+      agentsFiles: [
+        ...baseSnapshot.agentsFiles,
+        "hooks/.shadcn-registry-cache.json",
+      ],
+    };
+    const cacheCheck = checkAgentsLayout(withRuntimeCache);
+    assert.equal(cacheCheck.violated, true);
+    assert.ok(
+      cacheCheck.violations.some((v) =>
+        v.includes("hooks/.shadcn-registry-cache.json"),
+      ),
+    );
+
+    const missingEnforcement = {
+      ...baseSnapshot,
+      agentsFiles: baseSnapshot.agentsFiles.filter(
+        (f) => f !== "rules/shadcn-enforcement.md",
+      ),
+    };
+    const missingCheck = checkAgentsLayout(missingEnforcement);
+    assert.equal(missingCheck.violated, true);
+    assert.ok(
+      missingCheck.violations.some((v) =>
+        v.includes("rules/shadcn-enforcement.md"),
+      ),
+    );
   });
 });
 
