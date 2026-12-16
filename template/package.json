@@ -25,6 +25,7 @@
     "lint:fix": "oxlint --fix .",
     "lint:tw": "bun scripts/lint-tailwind.mjs",
     "lint:tw:fix": "bun scripts/lint-tailwind.mjs --fix",
+    "lint:ui": "node scripts/lint-ui.mjs",
     "lint:docs": "node scripts/lint-docs.mjs",
     "prepare": "git config core.hooksPath .githooks || true",
     "format": "prettier --write .",

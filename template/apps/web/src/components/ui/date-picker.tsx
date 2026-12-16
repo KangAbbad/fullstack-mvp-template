@@ -324,17 +324,20 @@ export function DatePicker({
           onBlur={commitEditingText}
           onKeyDown={processInputKeyDown}
         />
-        <PopoverTrigger asChild disabled={disabled}>
-          <button
-            type="button"
-            disabled={disabled}
-            aria-label="Pilih tanggal"
-            data-slot="date-picker-trigger"
-            className="absolute top-1/2 right-1.5 flex size-9 -translate-y-1/2 cursor-pointer items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-accent hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-50"
-          >
-            <CalendarIcon className="size-4" aria-hidden="true" />
-          </button>
-        </PopoverTrigger>
+        <PopoverTrigger
+          disabled={disabled}
+          render={
+            <button
+              type="button"
+              disabled={disabled}
+              aria-label="Pilih tanggal"
+              data-slot="date-picker-trigger"
+              className="absolute top-1/2 right-1.5 flex size-9 -translate-y-1/2 cursor-pointer items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-accent hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-50"
+            >
+              <CalendarIcon className="size-4" aria-hidden="true" />
+            </button>
+          }
+        />
       </div>
 
       <PopoverContent

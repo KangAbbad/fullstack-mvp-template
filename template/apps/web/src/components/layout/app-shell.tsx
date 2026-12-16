@@ -72,8 +72,11 @@ export function AppShell({
   const breadcrumbTrail = subRoute ? (
     <>
       <BreadcrumbItem className="hidden md:inline-flex">
-        <BreadcrumbLink asChild className="inline-flex min-h-6 items-center">
-          <Link to={subRoute.parentTo}>{sectionTitle}</Link>
+        <BreadcrumbLink
+          render={<Link to={subRoute.parentTo} />}
+          className="inline-flex min-h-6 items-center"
+        >
+          {sectionTitle}
         </BreadcrumbLink>
       </BreadcrumbItem>
       <BreadcrumbSeparator className="hidden md:inline-flex" />
@@ -104,19 +107,19 @@ export function AppShell({
               {nav.map((item) => (
                 <Button
                   key={item.id}
-                  asChild
+                  render={<Link to={item.to} />}
                   variant={isNavActive(activePathname, item.to) ? 'secondary' : 'ghost'}
                   size="sm"
                 >
-                  <Link to={item.to}>{item.label}</Link>
+                  {item.label}
                 </Button>
               ))}
               <Button
-                asChild
+                render={<Link to="/profile" />}
                 variant={isNavActive(activePathname, '/profile') ? 'secondary' : 'ghost'}
                 size="sm"
               >
-                <Link to="/profile">{pageTitle('/profile')}</Link>
+                {pageTitle('/profile')}
               </Button>
             </nav>
           </div>
@@ -137,8 +140,11 @@ export function AppShell({
             <Breadcrumb className="min-w-0">
               <BreadcrumbList className="flex-nowrap overflow-hidden">
                 <BreadcrumbItem className="hidden sm:inline-flex">
-                  <BreadcrumbLink asChild className="inline-flex min-h-6 items-center">
-                    <Link to="/">__PROJECT_NAME__</Link>
+                  <BreadcrumbLink
+                    render={<Link to="/" />}
+                    className="inline-flex min-h-6 items-center"
+                  >
+                    __PROJECT_NAME__
                   </BreadcrumbLink>
                 </BreadcrumbItem>
                 <BreadcrumbSeparator className="hidden sm:inline-flex" />

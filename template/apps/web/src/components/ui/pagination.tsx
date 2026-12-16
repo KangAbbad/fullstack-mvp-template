@@ -1,4 +1,5 @@
-import { Slot } from '@radix-ui/react-slot'
+import { mergeProps } from '@base-ui/react/merge-props'
+import { useRender } from '@base-ui/react/use-render'
 import { ChevronLeftIcon, ChevronRightIcon, MoreHorizontalIcon } from 'lucide-react'
 import { useId, useMemo, type ComponentProps } from 'react'
 import {
@@ -154,7 +155,7 @@ export type PaginationLinkProps = {
   isActive?: boolean
   size?: 'icon' | 'default'
   disabled?: boolean
-  asChild?: boolean
+  render?: useRender.RenderProp
   href?: string
   target?: string
   rel?: string
@@ -182,7 +183,7 @@ export function PaginationLink({
   isActive = false,
   size = 'icon',
   disabled = false,
-  asChild = false,
+  render,
   href,
   type = 'button',
   ...props
@@ -196,8 +197,17 @@ export function PaginationLink({
     className: classes,
   }
 
-  if (asChild) {
-    return <Slot {...sharedProps} {...props} />
+  const rendered = useRender({
+    enabled: Boolean(render),
+    render,
+    props: mergeProps<'a'>(
+      sharedProps as ComponentProps<'a'>,
+      props as unknown as ComponentProps<'a'>,
+    ),
+  })
+
+  if (rendered) {
+    return rendered
   }
 
   if (href !== undefined) {

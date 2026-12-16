@@ -213,16 +213,21 @@ function LoginPage() {
               <span>{authUi.login.or}</span>
               <span className="h-px flex-1 bg-border" />
             </div>
-            <Button asChild variant="outline" size="lg" className="w-full">
-              <a
-                href={
-                  search.redirect
-                    ? `/api/auth/oauth/google/start?redirect=${encodeURIComponent(search.redirect)}`
-                    : '/api/auth/oauth/google/start'
-                }
-              >
-                {authUi.login.google}
-              </a>
+            <Button
+              render={
+                <a
+                  href={
+                    search.redirect
+                      ? `/api/auth/oauth/google/start?redirect=${encodeURIComponent(search.redirect)}`
+                      : '/api/auth/oauth/google/start'
+                  }
+                />
+              }
+              variant="outline"
+              size="lg"
+              className="w-full"
+            >
+              {authUi.login.google}
             </Button>
           </div>
         ) : null}

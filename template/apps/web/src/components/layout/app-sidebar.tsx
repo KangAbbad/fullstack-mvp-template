@@ -15,6 +15,7 @@ import {
 } from 'lucide-react'
 import { useState } from 'react'
 import { AppLogoMark } from '@/components/layout/app-logo'
+import { Button } from '@/components/ui/button'
 import {
   Popover,
   PopoverContent,
@@ -115,11 +116,13 @@ export function AppSidebar({ me, role }: { me: MeResponseDTO; role: RoleDTO | nu
                 const active = isNavActive(activePathname, item.to)
                 return (
                   <SidebarMenuItem key={item.id}>
-                    <SidebarMenuButton asChild isActive={active} tooltip={item.label}>
-                      <Link to={item.to} onClick={hideMobileSidebar}>
-                        <Icon className="size-4 shrink-0" />
-                        <span>{item.label}</span>
-                      </Link>
+                    <SidebarMenuButton
+                      render={<Link to={item.to} onClick={hideMobileSidebar} />}
+                      isActive={active}
+                      tooltip={item.label}
+                    >
+                      <Icon className="size-4 shrink-0" />
+                      <span>{item.label}</span>
                     </SidebarMenuButton>
                   </SidebarMenuItem>
                 )
@@ -138,11 +141,13 @@ export function AppSidebar({ me, role }: { me: MeResponseDTO; role: RoleDTO | nu
                   const active = isNavActive(activePathname, item.to)
                   return (
                     <SidebarMenuItem key={item.to}>
-                      <SidebarMenuButton asChild isActive={active} tooltip={item.label}>
-                        <Link to={item.to} onClick={hideMobileSidebar}>
-                          <Icon className="size-4 shrink-0" />
-                          <span>{item.label}</span>
-                        </Link>
+                      <SidebarMenuButton
+                        render={<Link to={item.to} onClick={hideMobileSidebar} />}
+                        isActive={active}
+                        tooltip={item.label}
+                      >
+                        <Icon className="size-4 shrink-0" />
+                        <span>{item.label}</span>
                       </SidebarMenuButton>
                     </SidebarMenuItem>
                   )
@@ -194,25 +199,27 @@ function NavUser({ me, role }: { me: MeResponseDTO; role: RoleDTO | null }) {
     <SidebarMenu>
       <SidebarMenuItem>
         <Popover open={menuOpen} onOpenChange={setMenuOpen}>
-          <PopoverTrigger asChild>
-            <SidebarMenuButton
-              size="lg"
-              className="w-full cursor-pointer data-[state=open]:bg-sidebar-accent data-[state=open]:text-sidebar-accent-foreground"
-            >
-              <UserAvatar
-                fullName={me.user.fullName}
-                email={me.user.email}
-                avatarPreset={me.user.avatarPreset}
-                avatarUrl={me.user.avatarUrl}
-                hasCustomAvatar={me.user.hasCustomAvatar}
-                size="sm"
+          <PopoverTrigger
+            render={
+              <SidebarMenuButton
+                size="lg"
+                className="w-full cursor-pointer data-[state=open]:bg-sidebar-accent data-[state=open]:text-sidebar-accent-foreground"
               />
-              <div className="grid min-w-0 flex-1 text-left text-sm leading-tight group-data-[collapsible=icon]:hidden">
-                <span className="truncate font-semibold">{displayName}</span>
-                <span className="truncate text-sm text-muted-foreground">{roleText}</span>
-              </div>
-              <ChevronsUpDownIcon className="ml-auto size-4 shrink-0 group-data-[collapsible=icon]:hidden" />
-            </SidebarMenuButton>
+            }
+          >
+            <UserAvatar
+              fullName={me.user.fullName}
+              email={me.user.email}
+              avatarPreset={me.user.avatarPreset}
+              avatarUrl={me.user.avatarUrl}
+              hasCustomAvatar={me.user.hasCustomAvatar}
+              size="sm"
+            />
+            <div className="grid min-w-0 flex-1 text-left text-sm leading-tight group-data-[collapsible=icon]:hidden">
+              <span className="truncate font-semibold">{displayName}</span>
+              <span className="truncate text-sm text-muted-foreground">{roleText}</span>
+            </div>
+            <ChevronsUpDownIcon className="ml-auto size-4 shrink-0 group-data-[collapsible=icon]:hidden" />
           </PopoverTrigger>
           <PopoverContent
             align="end"
@@ -233,10 +240,11 @@ function NavUser({ me, role }: { me: MeResponseDTO; role: RoleDTO | null }) {
                 <UserCogIcon className="size-4" />
                 <span>Edit profil</span>
               </Link>
-              <button
+              <Button
                 type="button"
+                variant="ghost"
                 onClick={toggleTheme}
-                className="flex w-full cursor-pointer items-center gap-2 rounded-lg px-2.5 py-2 text-left text-sm hover:bg-accent"
+                className="flex h-auto w-full justify-start rounded-lg px-2.5 py-2 text-left font-normal"
               >
                 {theme === 'dark' ? (
                   <SunIcon className="size-4" />
@@ -244,16 +252,17 @@ function NavUser({ me, role }: { me: MeResponseDTO; role: RoleDTO | null }) {
                   <MoonIcon className="size-4" />
                 )}
                 <span>{theme === 'dark' ? 'Mode terang' : 'Mode gelap'}</span>
-              </button>
+              </Button>
               <Separator className="my-1" />
-              <button
+              <Button
                 type="button"
+                variant="ghost"
                 onClick={handleSignOut}
-                className="flex w-full cursor-pointer items-center gap-2 rounded-lg px-2.5 py-2 text-left text-sm text-destructive hover:bg-destructive/10"
+                className="flex h-auto w-full justify-start rounded-lg px-2.5 py-2 text-left font-normal text-destructive hover:bg-destructive/10 hover:text-destructive"
               >
                 <LogOutIcon className="size-4" />
                 <span>Keluar</span>
-              </button>
+              </Button>
             </div>
           </PopoverContent>
         </Popover>
