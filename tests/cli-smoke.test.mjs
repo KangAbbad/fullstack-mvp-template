@@ -14,6 +14,10 @@ import { createServer } from "node:http";
 import { tmpdir } from "node:os";
 import { delimiter, join, resolve } from "node:path";
 import { after, describe, it } from "node:test";
+import {
+  parsePresetDecodeOutput,
+  syncCustomPresetRadiusAndStyle,
+} from "../bin/cli.mjs";
 
 const ROOT = resolve(import.meta.dirname, "..");
 const CLI_PATH = join(ROOT, "bin", "cli.mjs");
@@ -772,7 +776,7 @@ describe("bin/cli.mjs syntax and scaffolding smoke tests", () => {
     const restrictedPath = [nodeDir, "/usr/bin", "/bin"].join(delimiter);
 
     // Answers:
-    // 1. Customize visual theme? -> "" (default N -> b3Z4MR346a)
+    // 1. Customize visual theme? -> "" (default N -> b2I4aB5UZ6)
     // 2. Connect Supabase project IDs now? -> "" (default N -> skip)
     // 3. Auto-register MCP? -> "" (default Y -> writes global mcp_config.json)
     const ptyRunner = `
@@ -848,7 +852,7 @@ sys.exit(proc.returncode or 0)
     assert.match(res.stdout, /Pre-flight:/);
     assert.match(res.stdout, /Customize visual theme/);
     assert.match(res.stdout, /Connect Supabase project IDs now\?/);
-    assert.match(res.stdout, /Shadcn preset configured \(b3Z4MR346a\)/);
+    assert.match(res.stdout, /Shadcn preset configured \(b2I4aB5UZ6\)/);
     assert.doesNotMatch(res.stdout, /Staging Supabase project ID/);
     assert.ok(
       existsSync(join(tempHome, ".gemini", "config", "mcp_config.json")),
@@ -970,5 +974,62 @@ sys.exit(proc.returncode or 0)
       "https://mcp.supabase.com/mcp?project_ref=stgref12345678901234",
     );
     assert.equal(globalMcp.mcpServers["supabase-demo-optin-prod"], undefined);
+  });
+});
+
+describe("bin/cli.mjs preset radius adaptation", () => {
+  it("parses style and radius from shadcn preset decode output", () => {
+    const decoded = [
+      "Preset",
+      "  code         b2I4aB5UZ6",
+      "  style        lyra",
+      "  radius       default",
+    ].join("\n");
+    assert.deepEqual(parsePresetDecodeOutput(decoded), {
+      style: "lyra",
+      radius: "default",
+    });
+  });
+
+  it("forces --radius: 0rem for lyra presets and allows rounded --radius for non-lyra presets", () => {
+    const work = makeTempDir("fms-preset-radius-");
+    const webDir = join(work, "apps/web");
+    mkdirSync(join(webDir, "src/styles"), { recursive: true });
+    writeFileSync(
+      join(webDir, "components.json"),
+      JSON.stringify({ style: "base-lyra" }, null, 2),
+    );
+    writeFileSync(
+      join(webDir, "src/styles/app.css"),
+      ":root {\n  --radius: 0.625rem;\n}\n",
+    );
+
+    syncCustomPresetRadiusAndStyle({
+      webDir,
+      style: "lyra",
+      radius: "default",
+    });
+    assert.match(
+      readFileSync(join(webDir, "src/styles/app.css"), "utf8"),
+      /--radius: 0rem;/,
+    );
+    assert.equal(
+      JSON.parse(readFileSync(join(webDir, "components.json"), "utf8")).style,
+      "base-lyra",
+    );
+
+    syncCustomPresetRadiusAndStyle({
+      webDir,
+      style: "mira",
+      radius: "default",
+    });
+    assert.match(
+      readFileSync(join(webDir, "src/styles/app.css"), "utf8"),
+      /--radius: 0\.625rem;/,
+    );
+    assert.equal(
+      JSON.parse(readFileSync(join(webDir, "components.json"), "utf8")).style,
+      "base-mira",
+    );
   });
 });

@@ -143,7 +143,7 @@ function DialogSsrFallback({
         aria-describedby={hasDescription ? descriptionId : undefined}
         tabIndex={-1}
         className={cn(
-          'relative z-10 flex max-h-[90svh] w-full max-w-125 flex-col overflow-hidden rounded-[28px] border border-border bg-card text-card-foreground shadow-[0_24px_56px_rgba(14,15,12,0.18)] outline-none',
+          'relative z-10 flex max-h-[90svh] w-full max-w-125 flex-col overflow-hidden rounded-4xl border border-border bg-card text-card-foreground shadow-[0_24px_56px_rgba(14,15,12,0.18)] outline-none',
           className,
         )}
       >
@@ -235,7 +235,7 @@ export function Dialog({
             aria-describedby={description ? descriptionId : undefined}
             initialFocus={initialFocusRef}
             className={cn(
-              'relative flex max-h-[90svh] w-full max-w-125 flex-col overflow-hidden rounded-[28px] border border-border bg-card text-card-foreground shadow-[0_24px_56px_rgba(14,15,12,0.18)] transition-[opacity,transform] duration-200 ease-out outline-none data-ending-style:scale-95 data-ending-style:opacity-0 data-starting-style:scale-95 data-starting-style:opacity-0',
+              'relative flex max-h-[90svh] w-full max-w-125 flex-col overflow-hidden rounded-4xl border border-border bg-card text-card-foreground shadow-[0_24px_56px_rgba(14,15,12,0.18)] transition-[opacity,transform] duration-200 ease-out outline-none data-ending-style:scale-95 data-ending-style:opacity-0 data-starting-style:scale-95 data-starting-style:opacity-0',
               className,
             )}
           >

@@ -92,7 +92,7 @@ export function SaasLanding() {
 
       <main className="mx-auto flex max-w-6xl flex-col gap-12 px-4 py-12 sm:px-6 sm:py-16">
         <section className="mx-auto flex max-w-3xl flex-col items-center text-center">
-          <span className="inline-flex items-center rounded-full border border-border bg-card px-3.5 py-1 text-sm font-medium text-muted-foreground">
+          <span className="inline-flex items-center rounded-4xl border border-border bg-card px-3.5 py-1 text-sm font-medium text-muted-foreground">
             {landingCopy.eyebrow}
           </span>
           <h1 className="mt-5 font-display text-3xl font-bold tracking-[-0.02em] text-foreground sm:text-5xl">
