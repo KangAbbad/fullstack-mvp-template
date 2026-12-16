@@ -43,7 +43,7 @@ describe("bin/cli.mjs syntax and scaffolding smoke tests", () => {
     assert.equal(res.status, 0, res.stderr);
   });
 
-  it("scaffolds a clean bun project with F-S-M ports, lean .agents/, and git staging branch", () => {
+  it("scaffolds a clean bun project with F-S-M ports, ShadCN guardrails in .agents/, and git staging branch", () => {
     const work = makeTempDir("fms-bun-");
     const targetDir = join(work, "demo-laundry");
 
@@ -125,11 +125,7 @@ describe("bin/cli.mjs syntax and scaffolding smoke tests", () => {
     assert.match(supabaseToml, /port\s*=\s*3764\b/);
     assert.match(supabaseToml, /http:\/\/localhost:3760/);
 
-    // Lean .agents/ structure with only project context and MCP example
-    assert.ok(existsSync(join(targetDir, ".agents/rules/project-context.md")));
-    assert.ok(existsSync(join(targetDir, ".agents/mcp_config.example.json")));
-    assert.equal(existsSync(join(targetDir, ".agents/skills")), false);
-    assert.equal(existsSync(join(targetDir, ".agents/hooks.json")), false);
+    assertScaffoldedGuardrails(targetDir, "bun");
 
     const mcpExample = JSON.parse(
       readFileSync(join(targetDir, ".agents/mcp_config.example.json"), "utf8"),
@@ -236,6 +232,54 @@ describe("bin/cli.mjs syntax and scaffolding smoke tests", () => {
       `Found forbidden reference-project identifiers in: ${violations.join(", ")}`,
     );
   });
+
+  function assertScaffoldedGuardrails(targetDir, pm) {
+    const pkg = JSON.parse(
+      readFileSync(join(targetDir, "package.json"), "utf8"),
+    );
+    assert.equal(pkg.scripts?.["lint:ui"], "node scripts/lint-ui.mjs");
+    assert.ok(existsSync(join(targetDir, "scripts/lint-ui.mjs")));
+
+    const projectContext = readFileSync(
+      join(targetDir, ".agents/rules/project-context.md"),
+      "utf8",
+    );
+    assert.doesNotMatch(projectContext, /__PACKAGE_MANAGER__/);
+    assert.ok(projectContext.includes(`\`${pm}\``));
+
+    assert.ok(existsSync(join(targetDir, ".agents/mcp_config.example.json")));
+    assert.ok(existsSync(join(targetDir, ".agents/skills/shadcn/SKILL.md")));
+
+    const hooksJson = JSON.parse(
+      readFileSync(join(targetDir, ".agents/hooks.json"), "utf8"),
+    );
+    assert.equal(hooksJson["shadcn-guardrails"]?.enabled, true);
+
+    for (const hookFile of [
+      "session-start.mjs",
+      "pre-tool-use.mjs",
+      "post-tool-use.mjs",
+      "stop-gate.mjs",
+    ]) {
+      assert.ok(
+        existsSync(join(targetDir, ".agents/hooks", hookFile)),
+        `Expected .agents/hooks/${hookFile} in scaffolded ${pm} project`,
+      );
+    }
+    assert.equal(
+      existsSync(join(targetDir, ".agents/hooks/.shadcn-registry-cache.json")),
+      false,
+    );
+
+    const shadcnRule = readFileSync(
+      join(targetDir, ".agents/rules/shadcn-enforcement.md"),
+      "utf8",
+    );
+    assert.doesNotMatch(shadcnRule, /__PACKAGE_MANAGER__/);
+    assert.ok(shadcnRule.includes(`matching \`${pm}\``));
+    assert.ok(shadcnRule.includes(`\`${pm} run lint\``));
+    assert.ok(shadcnRule.includes(`\`${pm} run lint:ui\``));
+  }
 
   function assertPinnedActionsInGithubDir(targetDir) {
     const githubYamlFiles = [];
@@ -382,6 +426,7 @@ describe("bin/cli.mjs syntax and scaffolding smoke tests", () => {
     assert.match(e2eYml, /pnpm run test:e2e/);
 
     assertZeroBunInWorkflowsAndPackages(targetDir, "pnpm");
+    assertScaffoldedGuardrails(targetDir, "pnpm");
 
     const pnpmPkg = JSON.parse(
       readFileSync(join(targetDir, "package.json"), "utf8"),
@@ -433,6 +478,7 @@ describe("bin/cli.mjs syntax and scaffolding smoke tests", () => {
     assert.match(e2eYml, /npm run test:e2e/);
 
     assertZeroBunInWorkflowsAndPackages(targetDir, "npm");
+    assertScaffoldedGuardrails(targetDir, "npm");
 
     const npmPkg = JSON.parse(
       readFileSync(join(targetDir, "package.json"), "utf8"),

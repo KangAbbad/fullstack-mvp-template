@@ -80,12 +80,10 @@ export function SaasLanding() {
             <span>__PROJECT_NAME__</span>
           </Link>
           <div className="flex items-center gap-2.5">
-            <Button asChild variant="ghost">
-              <Link to="/login">{landingCopy.signIn}</Link>
+            <Button render={<Link to="/login" />} variant="ghost">
+              {landingCopy.signIn}
             </Button>
-            <Button asChild>
-              <Link to="/signup">{landingCopy.getStarted}</Link>
-            </Button>
+            <Button render={<Link to="/signup" />}>{landingCopy.getStarted}</Button>
           </div>
         </div>
       </header>
@@ -102,14 +100,12 @@ export function SaasLanding() {
             {landingCopy.subheadline}
           </p>
           <div className="mt-8 flex flex-wrap items-center justify-center gap-3">
-            <Button asChild size="lg">
-              <Link to="/signup">
-                <span>{landingCopy.primaryCta}</span>
-                <ArrowRightIcon aria-hidden="true" className="size-4" />
-              </Link>
+            <Button render={<Link to="/signup" />} size="lg">
+              <span>{landingCopy.primaryCta}</span>
+              <ArrowRightIcon aria-hidden="true" className="size-4" />
             </Button>
-            <Button asChild variant="outline" size="lg">
-              <Link to="/login">{landingCopy.secondaryCta}</Link>
+            <Button render={<Link to="/login" />} variant="outline" size="lg">
+              {landingCopy.secondaryCta}
             </Button>
           </div>
         </section>

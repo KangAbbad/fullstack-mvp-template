@@ -148,6 +148,61 @@ function assertAllActionUsesPinned(content, fileLabel) {
   }
 }
 
+function assertSyncedGuardrails(projectDir, pm) {
+  const lintUiPath = join(projectDir, "scripts", "lint-ui.mjs");
+  assert.ok(existsSync(lintUiPath), "scripts/lint-ui.mjs must be created");
+  assert.equal(
+    readFileSync(lintUiPath, "utf8"),
+    readFileSync(join(TEMPLATE_DIR, "scripts", "lint-ui.mjs"), "utf8"),
+  );
+
+  const hooksJsonPath = join(projectDir, ".agents", "hooks.json");
+  assert.ok(existsSync(hooksJsonPath), ".agents/hooks.json must be created");
+  assert.equal(
+    readFileSync(hooksJsonPath, "utf8"),
+    readFileSync(join(TEMPLATE_DIR, ".agents", "hooks.json"), "utf8"),
+  );
+
+  for (const hookFile of [
+    "session-start.mjs",
+    "pre-tool-use.mjs",
+    "post-tool-use.mjs",
+    "stop-gate.mjs",
+  ]) {
+    const hookPath = join(projectDir, ".agents", "hooks", hookFile);
+    assert.ok(
+      existsSync(hookPath),
+      `.agents/hooks/${hookFile} must be created`,
+    );
+    assert.equal(
+      readFileSync(hookPath, "utf8"),
+      readFileSync(join(TEMPLATE_DIR, ".agents", "hooks", hookFile), "utf8"),
+    );
+  }
+  assert.equal(
+    existsSync(
+      join(projectDir, ".agents", "hooks", ".shadcn-registry-cache.json"),
+    ),
+    false,
+  );
+
+  const rulePath = join(
+    projectDir,
+    ".agents",
+    "rules",
+    "shadcn-enforcement.md",
+  );
+  assert.ok(
+    existsSync(rulePath),
+    ".agents/rules/shadcn-enforcement.md must be created",
+  );
+  const ruleContent = readFileSync(rulePath, "utf8");
+  assert.doesNotMatch(ruleContent, /__PACKAGE_MANAGER__/);
+  assert.ok(ruleContent.includes(`matching \`${pm}\``));
+  assert.ok(ruleContent.includes(`\`${pm} run lint\``));
+  assert.ok(ruleContent.includes(`\`${pm} run lint:ui\``));
+}
+
 describe("bin/cli.mjs sync-infra", () => {
   after(() => {
     for (const dir of tempDirs) {
@@ -176,7 +231,17 @@ describe("bin/cli.mjs sync-infra", () => {
     );
     assert.match(res.stdout, /slug: acme-laundry, pm: pnpm, dry-run/);
     assert.match(res.stdout, /update\s+scripts\/setup-infra\.mjs/);
+    assert.match(res.stdout, /create\s+scripts\/lint-ui\.mjs/);
     assert.match(res.stdout, /create\s+scripts\/setup-start\.mjs/);
+    assert.match(res.stdout, /create\s+\.agents\/hooks\.json/);
+    assert.match(res.stdout, /create\s+\.agents\/hooks\/session-start\.mjs/);
+    assert.match(res.stdout, /create\s+\.agents\/hooks\/pre-tool-use\.mjs/);
+    assert.match(res.stdout, /create\s+\.agents\/hooks\/post-tool-use\.mjs/);
+    assert.match(res.stdout, /create\s+\.agents\/hooks\/stop-gate\.mjs/);
+    assert.match(
+      res.stdout,
+      /create\s+\.agents\/rules\/shadcn-enforcement\.md/,
+    );
     assert.match(res.stdout, /create\s+\.github\/dependabot\.yml/);
     assert.match(
       res.stdout,
@@ -206,6 +271,16 @@ describe("bin/cli.mjs sync-infra", () => {
     );
     assert.equal(
       existsSync(join(projectDir, "scripts", "setup-start.mjs")),
+      false,
+    );
+    assert.equal(existsSync(join(projectDir, "scripts", "lint-ui.mjs")), false);
+    assert.equal(existsSync(join(projectDir, ".agents", "hooks.json")), false);
+    assert.equal(
+      existsSync(join(projectDir, ".agents", "hooks", "pre-tool-use.mjs")),
+      false,
+    );
+    assert.equal(
+      existsSync(join(projectDir, ".agents", "rules", "shadcn-enforcement.md")),
       false,
     );
     assert.equal(
@@ -280,6 +355,8 @@ describe("bin/cli.mjs sync-infra", () => {
       setupStart,
       /starter-app|starter_app|__PROJECT_NAME__|@starter\//,
     );
+
+    assertSyncedGuardrails(projectDir, "pnpm");
 
     // .githooks/pre-commit is created and executable
     const preCommitPath = join(projectDir, ".githooks", "pre-commit");
@@ -477,6 +554,97 @@ describe("bin/cli.mjs sync-infra", () => {
       readFileSync(sentinels.shared.path, "utf8"),
       sentinels.shared.content,
     );
+
+    assertSyncedGuardrails(projectDir, "npm");
+  });
+
+  it("syncs ShadCN guardrails for bun and respects fullstack-mvp:keep on scripts/lint-ui.mjs and .agents/ files", () => {
+    const { projectDir: cleanBunDir } = createFixtureProject("gamma-clean", {
+      pm: "bun",
+    });
+    const cleanRes = spawnSync(
+      process.execPath,
+      [CLI_PATH, "sync-infra", cleanBunDir],
+      {
+        cwd: ROOT,
+        encoding: "utf8",
+      },
+    );
+    assert.equal(
+      cleanRes.status,
+      0,
+      `sync-infra bun exited ${cleanRes.status}:\n${cleanRes.stdout}\n${cleanRes.stderr}`,
+    );
+    assert.match(cleanRes.stdout, /slug: gamma-clean, pm: bun\)/);
+    assertSyncedGuardrails(cleanBunDir, "bun");
+
+    const { projectDir: keptBunDir } = createFixtureProject("gamma-kept", {
+      pm: "bun",
+    });
+    mkdirSync(join(keptBunDir, ".agents", "hooks"), { recursive: true });
+    mkdirSync(join(keptBunDir, ".agents", "rules"), { recursive: true });
+
+    const keptFiles = [
+      {
+        rel: join("scripts", "lint-ui.mjs"),
+        content: "// fullstack-mvp:keep\nexport const customLintUi = true;\n",
+      },
+      {
+        rel: join(".agents", "hooks.json"),
+        content:
+          '{\n  "_keep": "fullstack-mvp:keep",\n  "shadcn-guardrails": { "enabled": false }\n}\n',
+      },
+      {
+        rel: join(".agents", "hooks", "pre-tool-use.mjs"),
+        content: "// fullstack-mvp:keep\nconsole.log('custom hook');\n",
+      },
+      {
+        rel: join(".agents", "rules", "shadcn-enforcement.md"),
+        content: "<!-- fullstack-mvp:keep -->\n# Custom Rule\n",
+      },
+    ];
+    for (const item of keptFiles) {
+      writeFileSync(join(keptBunDir, item.rel), item.content, "utf8");
+    }
+
+    const keptRes = spawnSync(
+      process.execPath,
+      [CLI_PATH, "sync-infra", keptBunDir],
+      {
+        cwd: ROOT,
+        encoding: "utf8",
+      },
+    );
+    assert.equal(
+      keptRes.status,
+      0,
+      `sync-infra keep exited ${keptRes.status}:\n${keptRes.stdout}\n${keptRes.stderr}`,
+    );
+
+    for (const item of keptFiles) {
+      const normalizedRel = item.rel.replaceAll("\\", "/");
+      assert.match(
+        keptRes.stdout,
+        new RegExp(
+          `skip\\s+${normalizedRel.replaceAll(".", "\\.")} \\(fullstack-mvp:keep\\)`,
+        ),
+      );
+      assert.equal(
+        readFileSync(join(keptBunDir, item.rel), "utf8"),
+        item.content,
+      );
+    }
+
+    for (const hookFile of [
+      "session-start.mjs",
+      "post-tool-use.mjs",
+      "stop-gate.mjs",
+    ]) {
+      assert.ok(
+        existsSync(join(keptBunDir, ".agents", "hooks", hookFile)),
+        `Non-kept .agents/hooks/${hookFile} should still be created`,
+      );
+    }
   });
 
   it("exits 1 when target directory has no package.json or an unknown flag is passed", () => {

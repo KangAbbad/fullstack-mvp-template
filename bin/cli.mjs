@@ -111,9 +111,10 @@ ${c.bold("Doctor & MCP Subcommands:")}
 
 ${c.bold("Infra Sync Subcommand:")}
   sync-infra [target-dir]         Refresh scripts/setup-*.mjs, scripts/lint-*.mjs, .githooks/pre-commit,
-                                  .oxlintrc.json, .github/dependabot.yml, .github/actions/**, and
-                                  .github/workflows/*.yml in an existing project from the bundled template,
-                                  preserving slug and package manager (apps/ and packages/ are never touched).
+                                  .oxlintrc.json, .agents/hooks*, .agents/rules/shadcn-enforcement.md,
+                                  .github/dependabot.yml, .github/actions/**, and .github/workflows/*.yml
+                                  in an existing project from the bundled template, preserving slug and
+                                  package manager (apps/ and packages/ are never touched).
     --dry-run                     Show a diff preview without writing files
     Files containing the marker "${SYNC_KEEP_MARKER}" are skipped.
 
@@ -764,6 +765,27 @@ function collectInfraFiles() {
   const oxlintrc = join(TEMPLATE_DIR, ".oxlintrc.json");
   if (existsSync(oxlintrc)) {
     relPaths.push(".oxlintrc.json");
+  }
+  const agentsHooksJson = join(TEMPLATE_DIR, ".agents", "hooks.json");
+  if (existsSync(agentsHooksJson)) {
+    relPaths.push(join(".agents", "hooks.json"));
+  }
+  const agentsHooksDir = join(TEMPLATE_DIR, ".agents", "hooks");
+  if (existsSync(agentsHooksDir)) {
+    for (const file of readdirSync(agentsHooksDir)) {
+      if (file !== ".shadcn-registry-cache.json" && file.endsWith(".mjs")) {
+        relPaths.push(join(".agents", "hooks", file));
+      }
+    }
+  }
+  const shadcnEnforcement = join(
+    TEMPLATE_DIR,
+    ".agents",
+    "rules",
+    "shadcn-enforcement.md",
+  );
+  if (existsSync(shadcnEnforcement)) {
+    relPaths.push(join(".agents", "rules", "shadcn-enforcement.md"));
   }
   const dependabotYml = join(TEMPLATE_DIR, ".github", "dependabot.yml");
   if (existsSync(dependabotYml)) {
@@ -1445,7 +1467,8 @@ async function main() {
           name !== ".cloudflare" &&
           name !== "bun.lock" &&
           name !== "pnpm-lock.yaml" &&
-          name !== "package-lock.json"
+          name !== "package-lock.json" &&
+          name !== ".shadcn-registry-cache.json"
         );
       },
     });

@@ -48,6 +48,9 @@ jobs:
       - name: Lint Tailwind
         run: bun run lint:tw
 
+      - name: Lint UI
+        run: bun run lint:ui
+
       - name: Lint Docs
         run: bun run lint:docs
 
