@@ -1,5 +1,6 @@
+import { mergeProps } from '@base-ui/react/merge-props'
+import { useRender } from '@base-ui/react/use-render'
 import { useSelector } from '@legendapp/state/react'
-import { Slot } from '@radix-ui/react-slot'
 import { cva, type VariantProps } from 'class-variance-authority'
 import { PanelLeftIcon, XIcon } from 'lucide-react'
 import {
@@ -12,7 +13,6 @@ import {
   useState,
   type ComponentProps,
   type CSSProperties,
-  type ReactNode,
   type Ref,
   type RefObject,
 } from 'react'
@@ -424,23 +424,25 @@ export function SidebarGroup({ className, ...props }: ComponentProps<'div'>) {
 
 export function SidebarGroupLabel({
   className,
-  asChild = false,
+  render,
   ...props
-}: ComponentProps<'div'> & { asChild?: boolean }) {
-  const Comp = asChild ? Slot : 'div'
-
-  return (
-    <Comp
-      data-slot="sidebar-group-label"
-      data-sidebar="group-label"
-      className={cn(
-        'flex h-8 shrink-0 items-center px-3 text-sm font-semibold text-muted-foreground transition-[margin,opacity] duration-200 ease-linear motion-reduce:transition-none',
-        'group-data-[collapsible=icon]:pointer-events-none group-data-[collapsible=icon]:-mt-8 group-data-[collapsible=icon]:opacity-0',
-        className,
-      )}
-      {...props}
-    />
-  )
+}: useRender.ComponentProps<'div'>) {
+  return useRender({
+    defaultTagName: 'div',
+    render,
+    props: mergeProps<'div'>(
+      {
+        'data-slot': 'sidebar-group-label',
+        'data-sidebar': 'group-label',
+        className: cn(
+          'flex h-8 shrink-0 items-center px-3 text-sm font-semibold text-muted-foreground transition-[margin,opacity] duration-200 ease-linear motion-reduce:transition-none',
+          'group-data-[collapsible=icon]:pointer-events-none group-data-[collapsible=icon]:-mt-8 group-data-[collapsible=icon]:opacity-0',
+          className,
+        ),
+      } as ComponentProps<'div'>,
+      props,
+    ),
+  })
 }
 
 export function SidebarGroupContent({ className, ...props }: ComponentProps<'div'>) {
@@ -493,14 +495,14 @@ const sidebarMenuButtonVariants = cva(
 )
 
 export type SidebarMenuButtonProps = ComponentProps<'button'> & {
-  asChild?: boolean
+  render?: useRender.RenderProp
   isActive?: boolean
   tooltip?: string
   ref?: Ref<HTMLButtonElement>
 } & VariantProps<typeof sidebarMenuButtonVariants>
 
 export function SidebarMenuButton({
-  asChild = false,
+  render,
   isActive = false,
   size = 'default',
   tooltip,
@@ -512,25 +514,27 @@ export function SidebarMenuButton({
   ...props
 }: SidebarMenuButtonProps) {
   const { isMobile, state } = useSidebar()
-  const Comp = asChild ? Slot : 'button'
   const showTooltip = Boolean(tooltip && state === 'collapsed' && !isMobile)
 
-  const button = (
-    <Comp
-      ref={ref}
-      type={asChild ? type : (type ?? 'button')}
-      data-slot="sidebar-menu-button"
-      data-sidebar="menu-button"
-      data-size={size}
-      data-active={isActive}
-      aria-label={showTooltip && !props['aria-label'] ? tooltip : props['aria-label']}
-      className={cn(sidebarMenuButtonVariants({ size }), className)}
-      onClick={onClick}
-      {...props}
-    >
-      {children}
-    </Comp>
-  )
+  const button = useRender({
+    defaultTagName: 'button',
+    render,
+    ref,
+    props: mergeProps<'button'>(
+      {
+        type: render ? type : (type ?? 'button'),
+        'data-slot': 'sidebar-menu-button',
+        'data-sidebar': 'menu-button',
+        'data-size': size,
+        'data-active': isActive,
+        'aria-label': showTooltip && !props['aria-label'] ? tooltip : props['aria-label'],
+        className: cn(sidebarMenuButtonVariants({ size }), className),
+        onClick,
+        children,
+      } as ComponentProps<'button'>,
+      props,
+    ),
+  })
 
   if (!showTooltip) {
     return button
@@ -576,30 +580,27 @@ export function SidebarMenuSubItem({ className, ...props }: ComponentProps<'li'>
 }
 
 export function SidebarMenuSubButton({
-  asChild = false,
+  render,
   isActive = false,
   className,
-  children,
   ...props
-}: ComponentProps<'a'> & {
-  asChild?: boolean
+}: useRender.ComponentProps<'a'> & {
   isActive?: boolean
-  children?: ReactNode
 }) {
-  const Comp = asChild ? Slot : 'a'
-
-  return (
-    <Comp
-      data-slot="sidebar-menu-sub-button"
-      data-sidebar="menu-sub-button"
-      data-active={isActive}
-      className={cn(
-        'flex min-h-10 cursor-pointer items-center gap-2 overflow-hidden rounded-4xl px-3 py-1.5 text-sm font-medium text-muted-foreground transition-colors outline-none hover:bg-accent hover:text-foreground focus-visible:ring-2 focus-visible:ring-sidebar-ring data-[active=true]:bg-sidebar-accent data-[active=true]:font-semibold data-[active=true]:text-sidebar-accent-foreground',
-        className,
-      )}
-      {...props}
-    >
-      {children}
-    </Comp>
-  )
+  return useRender({
+    defaultTagName: 'a',
+    render,
+    props: mergeProps<'a'>(
+      {
+        'data-slot': 'sidebar-menu-sub-button',
+        'data-sidebar': 'menu-sub-button',
+        'data-active': isActive,
+        className: cn(
+          'flex min-h-10 cursor-pointer items-center gap-2 overflow-hidden rounded-4xl px-3 py-1.5 text-sm font-medium text-muted-foreground transition-colors outline-none hover:bg-accent hover:text-foreground focus-visible:ring-2 focus-visible:ring-sidebar-ring data-[active=true]:bg-sidebar-accent data-[active=true]:font-semibold data-[active=true]:text-sidebar-accent-foreground',
+          className,
+        ),
+      } as ComponentProps<'a'>,
+      props,
+    ),
+  })
 }

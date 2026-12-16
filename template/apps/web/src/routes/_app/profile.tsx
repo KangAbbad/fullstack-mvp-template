@@ -222,6 +222,7 @@ function ProfilePage() {
             />
             <div className="flex flex-col items-start gap-2">
               <div className="flex flex-wrap items-center gap-2">
+                {/* @shadcn-exempt: Hidden native file input triggered by avatar upload button */}
                 <input
                   ref={fileInputRef}
                   id={fileInputId}
@@ -291,14 +292,15 @@ function ProfilePage() {
                 }
 
                 return (
-                  <button
+                  <Button
                     key={preset}
                     type="button"
+                    variant="ghost"
                     disabled={isAvatarBusy}
                     aria-label={profileCopy.presetSelectAria(index + 1)}
                     aria-pressed={isActive}
                     className={cn(
-                      'relative flex aspect-square min-h-11 min-w-11 cursor-pointer items-center justify-center rounded-full border bg-accent transition-all focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-60',
+                      'relative flex aspect-square h-auto min-h-11 min-w-11 rounded-full border bg-accent p-0 transition-all hover:bg-accent disabled:opacity-60',
                       presetBorderClass,
                     )}
                     onClick={() => void selectPresetAvatar(preset)}
@@ -309,7 +311,7 @@ function ProfilePage() {
                       className="size-full rounded-full object-cover"
                     />
                     {statusBadge}
-                  </button>
+                  </Button>
                 )
               })}
             </div>
