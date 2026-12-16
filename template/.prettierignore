@@ -10,3 +10,5 @@ playwright-report/
 test-results/
 .cursor/
 .gemini/
+.agents/hooks/.shadcn-registry-cache.json
+.agents/skills/shadcn/

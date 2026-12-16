@@ -32,3 +32,4 @@ test-results/
 .ui-captures/
 .cursor/
 .gemini/
+.agents/hooks/.shadcn-registry-cache.json
