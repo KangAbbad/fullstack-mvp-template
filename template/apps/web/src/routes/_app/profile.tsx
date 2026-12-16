@@ -222,8 +222,7 @@ function ProfilePage() {
             />
             <div className="flex flex-col items-start gap-2">
               <div className="flex flex-wrap items-center gap-2">
-                {/* @shadcn-exempt: Hidden native file input triggered by avatar upload button */}
-                <input
+                <Input
                   ref={fileInputRef}
                   id={fileInputId}
                   type="file"
