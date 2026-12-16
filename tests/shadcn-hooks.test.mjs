@@ -490,6 +490,28 @@ describe("stop-gate.mjs", () => {
     );
   });
 
+  function makeStubPmBin(dir, pmName = "bun") {
+    const binDir = path.join(dir, ".stub-bin");
+    fs.mkdirSync(binDir, { recursive: true });
+    const scriptPath = path.join(binDir, pmName);
+    const stubCode = [
+      `#!${process.execPath}`,
+      'import { spawnSync } from "node:child_process";',
+      'import fs from "node:fs";',
+      'import path from "node:path";',
+      "const args = process.argv.slice(2);",
+      'const scriptName = args[0] === "run" ? args[1] : args[0];',
+      'const pkg = JSON.parse(fs.readFileSync(path.join(process.cwd(), "package.json"), "utf8"));',
+      "const cmd = pkg.scripts?.[scriptName];",
+      "if (!cmd) process.exit(1);",
+      'const res = spawnSync(cmd, { shell: true, stdio: "inherit" });',
+      "process.exit(res.status ?? 1);",
+      "",
+    ].join("\n");
+    fs.writeFileSync(scriptPath, stubCode, { mode: 0o755 });
+    return binDir;
+  }
+
   it("detects Zona 1 bypasses via @shadcn-exempt and failing lint:ui", () => {
     const { dir, webRoot } = makeTempWorkspace({
       initGit: true,
@@ -518,9 +540,16 @@ describe("stop-gate.mjs", () => {
       ].join("\n"),
     );
 
-    const res = runHook(STOP_GATE, { cwd: dir });
+    const stubBin = makeStubPmBin(dir, "bun");
+    const res = runHook(
+      STOP_GATE,
+      { cwd: dir },
+      { PATH: `${stubBin}${path.delimiter}${process.env.PATH ?? ""}` },
+    );
     assert.equal(res.decision, "continue");
     assert.match(res.reason, /UI lint failed/);
+    assert.match(res.reason, /raw button found/);
+    assert.doesNotMatch(res.reason, /ENOENT/);
     assert.match(res.reason, /cannot bypass Zona 1/);
     assert.match(res.reason, /apps\/web\/src\/routes\/bad\.tsx:4/);
     assert.match(res.reason, /apps\/web\/src\/routes\/bad\.tsx:6/);
@@ -547,7 +576,12 @@ describe("stop-gate.mjs", () => {
       ].join("\n"),
     );
 
-    const res = runHook(STOP_GATE, { cwd: dir });
+    const stubBin = makeStubPmBin(dir, "bun");
+    const res = runHook(
+      STOP_GATE,
+      { cwd: dir },
+      { PATH: `${stubBin}${path.delimiter}${process.env.PATH ?? ""}` },
+    );
     assert.deepEqual(res, {});
   });
 });
