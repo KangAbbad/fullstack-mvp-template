@@ -10,7 +10,7 @@ Suitable for any fullstack web application: SaaS products, marketplaces, public 
 
 ### Step 1 (Optional): Create a Custom `shadcn/ui` Preset
 
-If you want a custom color palette, font, or radius, visit [ui.shadcn.com/create](https://ui.shadcn.com/create), customize your theme, and copy the preset code (`--preset <CODE>`). If you skip this step, the starter uses the built-in default preset **`b3Z4MR346a`**.
+If you want a custom color palette, font, or radius, visit [ui.shadcn.com/create](https://ui.shadcn.com/create), customize your theme, and copy the preset code (`--preset <CODE>`). If you skip this step, the starter uses the built-in default preset **`b2I4aB5UZ6`**.
 
 ### Step 2: Scaffold a New Project
 

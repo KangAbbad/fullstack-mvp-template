@@ -8,6 +8,7 @@ import {
   mkdirSync,
   readdirSync,
   readFileSync,
+  realpathSync,
   rmSync,
   statSync,
   writeFileSync,
@@ -21,7 +22,7 @@ const __filename = fileURLToPath(import.meta.url);
 const __dirname = dirname(__filename);
 const TEMPLATE_DIR = resolve(__dirname, "../template");
 const SYNC_KEEP_MARKER = "fullstack-mvp:keep";
-const DEFAULT_SHADCN_PRESET = "b3Z4MR346a";
+const DEFAULT_SHADCN_PRESET = "b2I4aB5UZ6";
 const PNPM_ACTION_SETUP_REF =
   "fc06bc1257f339d1d5d8b3a19a8cae5388b55320 # v4.4.0";
 
@@ -1538,14 +1539,29 @@ async function main() {
 
       if (preset !== DEFAULT_SHADCN_PRESET) {
         const dlx = pm === "bun" ? "bunx" : pm === "pnpm" ? "pnpm dlx" : "npx";
+        const webDir = join(targetDir, "apps/web");
         try {
           console.log(
             `${c.cyan("→")} Applying custom shadcn/ui preset ${c.dim(`(${preset})`)}...`,
           );
           execSync(`${dlx} shadcn@latest apply ${preset} --only theme`, {
-            cwd: join(targetDir, "apps/web"),
+            cwd: webDir,
             stdio: "inherit",
           });
+          try {
+            const decoded = execSync(
+              `${dlx} shadcn@latest preset decode ${preset}`,
+              {
+                cwd: webDir,
+                encoding: "utf8",
+                stdio: ["ignore", "pipe", "ignore"],
+              },
+            );
+            const { style, radius } = parsePresetDecodeOutput(decoded);
+            syncCustomPresetRadiusAndStyle({ webDir, style, radius });
+          } catch {
+            // Keep applied theme even if preset decode metadata cannot be read.
+          }
           console.log(
             `${ok} Applied custom shadcn/ui preset ${c.dim(`(${preset})`)}`,
           );
@@ -1656,7 +1672,71 @@ async function main() {
   }
 }
 
-main().catch((err) => {
-  console.error(c.red(err instanceof Error ? err.message : String(err)));
-  process.exit(1);
-});
+export function parsePresetDecodeOutput(output = "") {
+  const styleMatch = output.match(/^\s*style\s+([^\s]+)\s*$/m);
+  const radiusMatch = output.match(/^\s*radius\s+([^\s]+)\s*$/m);
+  return {
+    style: styleMatch ? styleMatch[1].trim().toLowerCase() : null,
+    radius: radiusMatch ? radiusMatch[1].trim().toLowerCase() : null,
+  };
+}
+
+export function syncCustomPresetRadiusAndStyle({ webDir, style, radius }) {
+  const isSharpStyle =
+    style === "lyra" || style === "base-lyra" || radius === "none";
+  const cssPath = join(webDir, "src/styles/app.css");
+  if (existsSync(cssPath)) {
+    const css = readFileSync(cssPath, "utf8");
+    let nextCss = css;
+    if (isSharpStyle) {
+      nextCss = css.replace(/--radius:\s*[^;]+;/, "--radius: 0rem;");
+    } else if (/--radius:\s*0(?:rem|px)?\s*;/.test(css)) {
+      nextCss = css.replace(
+        /--radius:\s*0(?:rem|px)?\s*;/,
+        "--radius: 0.625rem;",
+      );
+    }
+    if (nextCss !== css) {
+      writeFileSync(cssPath, nextCss, "utf8");
+    }
+  }
+
+  if (style) {
+    const componentsJsonPath = join(webDir, "components.json");
+    if (existsSync(componentsJsonPath)) {
+      try {
+        const config = JSON.parse(readFileSync(componentsJsonPath, "utf8"));
+        const normalizedStyle =
+          style.startsWith("base-") || style.startsWith("radix-")
+            ? style
+            : `base-${style}`;
+        if (config.style !== normalizedStyle) {
+          config.style = normalizedStyle;
+          writeFileSync(
+            componentsJsonPath,
+            `${JSON.stringify(config, null, 2)}\n`,
+            "utf8",
+          );
+        }
+      } catch {
+        // Ignore malformed components.json
+      }
+    }
+  }
+}
+
+const isDirectRun = (() => {
+  if (!process.argv[1]) return false;
+  try {
+    return realpathSync(process.argv[1]) === realpathSync(__filename);
+  } catch {
+    return resolve(process.argv[1]) === __filename;
+  }
+})();
+
+if (isDirectRun) {
+  main().catch((err) => {
+    console.error(c.red(err instanceof Error ? err.message : String(err)));
+    process.exit(1);
+  });
+}
