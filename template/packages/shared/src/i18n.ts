@@ -54,6 +54,8 @@ const id = {
   shell: {
     users: 'Pengguna',
     auditLogs: 'Riwayat audit',
+    scrollDownLabel: 'Scroll ke bawah untuk menu lain',
+    scrollDownTitle: 'Scroll ke bawah',
   },
   onboarding: {
     title: 'Siapkan organisasi Anda',
@@ -125,6 +127,8 @@ const en: Dict = {
   shell: {
     users: 'Users',
     auditLogs: 'Audit log',
+    scrollDownLabel: 'Scroll down for more menu items',
+    scrollDownTitle: 'Scroll down',
   },
   onboarding: {
     title: 'Set up your organization',
