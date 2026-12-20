@@ -3,8 +3,15 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import type { ReactNode } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, it, vi } from 'vitest'
+import { SidebarHeader, SidebarMenuButton, SidebarProvider } from '@/components/ui/sidebar'
 import { AppShell } from './app-shell'
 import { SaasLanding } from './saas-landing'
+
+const mockIsMobile = vi.hoisted(() => vi.fn(() => false))
+
+vi.mock('@/hooks/use-mobile', () => ({
+  useIsMobile: () => mockIsMobile(),
+}))
 
 vi.mock('@tanstack/react-router', async (importOriginal) => {
   const actual = await importOriginal<typeof import('@tanstack/react-router')>()
@@ -53,6 +60,7 @@ const sampleMe: MeResponseDTO = {
 
 describe('AppShell archetypes & SaasLanding', () => {
   it('renders dashboard archetype with sidebar navigation', () => {
+    mockIsMobile.mockReturnValue(false)
     const queryClient = new QueryClient()
     const html = renderToStaticMarkup(
       <QueryClientProvider client={queryClient}>
@@ -63,6 +71,59 @@ describe('AppShell archetypes & SaasLanding', () => {
     )
     expect(html).toContain('dashboard-body')
     expect(html).toContain('data-slot="sidebar"')
+    expect(html).toContain('group-data-[collapsible=icon]:hidden')
+    expect(html).toContain('group-data-[collapsible=icon]:gap-0')
+    expect(html).not.toContain('pr-16')
+  })
+
+  it('hides nav labels and resets menu button gap when sidebar is collapsed to icons', () => {
+    mockIsMobile.mockReturnValue(false)
+    const queryClient = new QueryClient()
+    const html = renderToStaticMarkup(
+      <QueryClientProvider client={queryClient}>
+        <AppShell me={sampleMe} role="owner" archetype="dashboard">
+          <div>collapsed-body</div>
+        </AppShell>
+      </QueryClientProvider>,
+    )
+    const labelMatches =
+      html.match(/class="truncate group-data-\[collapsible=icon\]:hidden"/g) ?? []
+    expect(labelMatches.length).toBeGreaterThanOrEqual(3)
+
+    const buttonHtml = renderToStaticMarkup(
+      <SidebarProvider defaultOpen={false}>
+        <SidebarMenuButton tooltip="Dashboard">
+          <span className="truncate group-data-[collapsible=icon]:hidden">Dashboard</span>
+        </SidebarMenuButton>
+      </SidebarProvider>,
+    )
+    expect(buttonHtml).toContain('group-data-[collapsible=icon]:gap-0')
+    expect(buttonHtml).toContain('group-data-[collapsible=icon]:justify-center')
+    expect(buttonHtml).toContain('group-data-[collapsible=icon]:px-0')
+  })
+
+  it('adds pr-16 spacing to SidebarHeader on mobile viewports', () => {
+    mockIsMobile.mockReturnValue(true)
+    const mobileHeaderHtml = renderToStaticMarkup(
+      <SidebarProvider>
+        <SidebarHeader>
+          <span>Header</span>
+        </SidebarHeader>
+      </SidebarProvider>,
+    )
+    expect(mobileHeaderHtml).toContain('data-slot="sidebar-header"')
+    expect(mobileHeaderHtml).toContain('pr-16')
+
+    mockIsMobile.mockReturnValue(false)
+    const desktopHeaderHtml = renderToStaticMarkup(
+      <SidebarProvider>
+        <SidebarHeader>
+          <span>Header</span>
+        </SidebarHeader>
+      </SidebarProvider>,
+    )
+    expect(desktopHeaderHtml).toContain('data-slot="sidebar-header"')
+    expect(desktopHeaderHtml).not.toContain('pr-16')
   })
 
   it('renders minimal archetype as a clean top-bar layout without sidebar', () => {

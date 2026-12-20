@@ -73,6 +73,11 @@ const id = {
     reloadButton: 'Muat ulang akses',
     reloadingButton: 'Memeriksa akses...',
     signOutButton: 'Keluar',
+    pageTitle: 'Siapkan organisasi',
+    loadingLabel: 'Memuat',
+    loadErrorTitle: 'Tidak bisa memuat halaman',
+    loadErrorFallback: 'Tidak bisa memuat detail sesi. Silakan masuk kembali.',
+    backToLogin: 'Masuk kembali',
   },
 }
 
@@ -139,6 +144,11 @@ const en: Dict = {
     reloadButton: 'Check access',
     reloadingButton: 'Checking access...',
     signOutButton: 'Sign out',
+    pageTitle: 'Set up organization',
+    loadingLabel: 'Loading',
+    loadErrorTitle: 'Unable to load this page',
+    loadErrorFallback: 'Unable to load session details. Please sign in again.',
+    backToLogin: 'Back to sign in',
   },
 }
 

@@ -74,7 +74,7 @@ export function discoverRoutesFromRouteTree(routeTreeSource) {
 
   while ((match = entryRegex.exec(idBlockMatch[1])) !== null) {
     const routeId = match[1]
-    if (routeId === '__root__' || routeId === '/_app') continue
+    if (routeId === '__root__' || routeId === '/_app' || routeId === '/onboarding') continue
     if (routeId.startsWith('/api/') || routeId === '/api' || routeId.includes('$')) continue
 
     if (routeId.startsWith('/_app/')) {

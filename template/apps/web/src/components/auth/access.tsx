@@ -1,4 +1,4 @@
-import type { RoleDTO } from '@starter/shared/auth'
+import type { MeResponseDTO, RoleDTO } from '@starter/shared/auth'
 import { CreateOrganizationInputSchema } from '@starter/shared/contracts'
 import { getMessages, type AppLocale } from '@starter/shared/i18n'
 import { useQueryClient, type QueryClient } from '@tanstack/react-query'
@@ -158,7 +158,10 @@ export async function signOutFromOnboarding({
   }
 }
 
-export function OrganizationOnboarding() {
+export function OrganizationOnboarding({
+  me,
+  standalone = false,
+}: { me?: MeResponseDTO; standalone?: boolean } = {}) {
   const navigate = useNavigate()
   const queryClient = useQueryClient()
   const orgNameInputId = useId()
@@ -202,8 +205,12 @@ export function OrganizationOnboarding() {
       const result = await submitOrganizationCreation({
         rawName: orgName,
         queryClient,
+        pathname: '/',
       })
-      if (result.ok) return
+      if (result.ok) {
+        await navigate({ to: '/', replace: true })
+        return
+      }
       if (result.sessionExpired) {
         await handleExpiredSession()
         return
@@ -222,7 +229,8 @@ export function OrganizationOnboarding() {
     setIsReloading(true)
 
     try {
-      await refreshOnboardingAccess({ queryClient })
+      const { role } = await refreshOnboardingAccess({ queryClient, pathname: '/' })
+      if (role !== null) await navigate({ to: '/', replace: true })
     } catch (error) {
       if (error instanceof SessionExpiredError) {
         await handleExpiredSession()
@@ -249,7 +257,9 @@ export function OrganizationOnboarding() {
   }
 
   return (
-    <div className="mx-auto flex max-w-xl flex-col gap-6 py-6 sm:py-10">
+    <div
+      className={standalone ? 'space-y-6' : 'mx-auto flex max-w-xl flex-col gap-6 py-6 sm:py-10'}
+    >
       <div className="flex flex-col gap-3">
         <div className="flex size-12 items-center justify-center rounded-4xl bg-warning-soft text-warning">
           <Building2Icon aria-hidden="true" className="size-6" />
@@ -259,88 +269,98 @@ export function OrganizationOnboarding() {
             {copy.title}
           </h1>
           <p className="mt-2 text-sm leading-relaxed text-muted-foreground">{copy.subtitle}</p>
+          {!standalone && me ? (
+            <p className="mt-1 text-sm text-muted-foreground">{me.user.email}</p>
+          ) : null}
         </div>
       </div>
 
-      <Card>
-        <CardHeader>
-          <CardTitle as="h2">{copy.ownerTitle}</CardTitle>
-          <CardDescription>{copy.ownerDescription}</CardDescription>
-        </CardHeader>
-        <CardContent>
-          <form noValidate className="flex flex-col gap-4" onSubmit={handleCreateOrganization}>
-            <FormErrorAlert message={formError} />
-            <FormField
-              label={copy.orgNameLabel}
-              htmlFor={orgNameInputId}
-              required
-              error={fieldError}
-            >
-              <Input
-                id={orgNameInputId}
-                name="organizationName"
-                type="text"
-                value={orgName}
-                placeholder={copy.orgNamePlaceholder}
-                autoComplete="organization"
+      <div className={standalone ? 'grid grid-cols-1 gap-5 lg:grid-cols-2' : 'contents'}>
+        <Card>
+          <CardHeader>
+            <CardTitle as="h2">{copy.ownerTitle}</CardTitle>
+            <CardDescription>{copy.ownerDescription}</CardDescription>
+          </CardHeader>
+          <CardContent>
+            <form noValidate className="flex flex-col gap-4" onSubmit={handleCreateOrganization}>
+              <FormErrorAlert message={formError} />
+              <FormField
+                label={copy.orgNameLabel}
+                htmlFor={orgNameInputId}
                 required
-                disabled={isBusy}
-                onChange={(event) => {
-                  setOrgName(event.target.value)
-                  if (fieldError) setFieldError(undefined)
-                  if (formError) setFormError(null)
-                }}
-              />
-            </FormField>
-            <div className="flex items-center justify-end">
-              <Button
-                type="submit"
-                loading={isSubmitting}
-                disabled={isReloading || isSigningOut}
-                className="w-full sm:w-auto"
+                error={fieldError}
               >
-                {isSubmitting ? copy.submittingButton : copy.submitButton}
-              </Button>
-            </div>
-          </form>
-        </CardContent>
-      </Card>
+                <Input
+                  id={orgNameInputId}
+                  name="organizationName"
+                  type="text"
+                  value={orgName}
+                  placeholder={copy.orgNamePlaceholder}
+                  autoComplete="organization"
+                  required
+                  disabled={isBusy}
+                  onChange={(event) => {
+                    setOrgName(event.target.value)
+                    if (fieldError) setFieldError(undefined)
+                    if (formError) setFormError(null)
+                  }}
+                />
+              </FormField>
+              <div className="flex items-center justify-end">
+                <Button
+                  type="submit"
+                  loading={isSubmitting}
+                  disabled={isReloading || isSigningOut}
+                  className="w-full sm:w-auto"
+                >
+                  {isSubmitting ? copy.submittingButton : copy.submitButton}
+                </Button>
+              </div>
+            </form>
+          </CardContent>
+        </Card>
 
-      <Card>
-        <CardHeader>
-          <CardTitle as="h2">{copy.memberTitle}</CardTitle>
-          <CardDescription>{copy.memberDescription}</CardDescription>
-        </CardHeader>
-        <CardContent className="flex flex-col gap-4">
-          <FormErrorAlert message={reloadError} />
-          <div className="flex flex-wrap items-center gap-3">
-            <Button
-              type="button"
-              variant="outline"
-              loading={isReloading}
-              disabled={isSubmitting || isSigningOut}
-              onClick={handleReloadAccess}
-            >
-              {isReloading ? copy.reloadingButton : copy.reloadButton}
-            </Button>
-            <Button
-              type="button"
-              variant="ghost"
-              loading={isSigningOut}
-              disabled={isSubmitting || isReloading}
-              onClick={handleSignOut}
-            >
-              {copy.signOutButton}
-            </Button>
-          </div>
-        </CardContent>
-      </Card>
+        <Card>
+          <CardHeader>
+            <CardTitle as="h2">{copy.memberTitle}</CardTitle>
+            <CardDescription>{copy.memberDescription}</CardDescription>
+          </CardHeader>
+          <CardContent className="flex flex-col gap-4">
+            <FormErrorAlert message={reloadError} />
+            <div className="flex flex-wrap items-center gap-3">
+              <Button
+                type="button"
+                variant="outline"
+                loading={isReloading}
+                disabled={isSubmitting || isSigningOut}
+                onClick={handleReloadAccess}
+              >
+                {isReloading ? copy.reloadingButton : copy.reloadButton}
+              </Button>
+              {standalone ? null : (
+                <Button
+                  type="button"
+                  variant="ghost"
+                  loading={isSigningOut}
+                  disabled={isSubmitting || isReloading}
+                  onClick={handleSignOut}
+                >
+                  {copy.signOutButton}
+                </Button>
+              )}
+            </div>
+          </CardContent>
+        </Card>
+      </div>
     </div>
   )
 }
 
-export function NoOrganizationAccess() {
-  return <OrganizationOnboarding />
+export function NoOrganizationAccess({
+  me,
+  standalone = false,
+}: { me?: MeResponseDTO; standalone?: boolean } = {}) {
+  return <OrganizationOnboarding me={me} standalone={standalone} />
 }
 
 export function Forbidden() {
