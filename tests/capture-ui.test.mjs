@@ -75,7 +75,7 @@ describe("template/scripts/capture-ui.mjs", () => {
   });
 
   it("skips dynamic parameter routes and maps paths to stable PNG filenames", () => {
-    const sampleTree = `export interface FileRoutesById {\n  __root__: typeof rootRouteImport\n  '/_app': typeof AppRoute\n  '/login': typeof LoginRoute\n  '/api/$': typeof ApiRoute\n  '/_app/': typeof IndexRoute\n  '/_app/orders': typeof OrdersRoute\n  '/_app/orders/$id': typeof OrderDetailRoute\n}`;
+    const sampleTree = `export interface FileRoutesById {\n  __root__: typeof rootRouteImport\n  '/_app': typeof AppRoute\n  '/login': typeof LoginRoute\n  '/onboarding': typeof OnboardingRoute\n  '/api/$': typeof ApiRoute\n  '/_app/': typeof IndexRoute\n  '/_app/orders': typeof OrdersRoute\n  '/_app/orders/$id': typeof OrderDetailRoute\n}`;
     const discovered = discoverRoutesFromRouteTree(sampleTree);
     assert.deepEqual(discovered.publicRoutes, ["/login"]);
     assert.deepEqual(discovered.protectedRoutes, ["/", "/orders"]);

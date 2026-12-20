@@ -73,8 +73,11 @@ vi.mock('@/components/layout/app-shell', () => ({
   ),
 }))
 
+vi.mock('@/components/layout/app-shell-skeleton', () => ({
+  AppShellSkeleton: () => <div data-testid="app-shell-skeleton">skeleton</div>,
+}))
+
 vi.mock('@/components/auth/access', () => ({
-  NoOrganizationAccess: () => <div data-testid="organization-onboarding">onboarding-ui</div>,
   Forbidden: () => <div data-testid="forbidden-ui">forbidden-ui</div>,
 }))
 
@@ -159,43 +162,36 @@ describe('AppLayout organization onboarding gating', () => {
     vi.clearAllMocks()
   })
 
-  it('renders onboarding inside AppShell when role is null on non-profile routes and transitions to Outlet when owner membership is added', () => {
+  it.each(['/', '/orders', '/profile'])(
+    'redirects to /onboarding and renders skeleton when role is null on %s',
+    (path) => {
+      pathnameMock.current = path
+      useOptionalAppProfileMock.mockReturnValue({
+        me: baseMe,
+        role: null,
+        access: 'no-organization',
+      })
+
+      const html = renderToStaticMarkup(<AppLayout />)
+      expect(navigateMock).toHaveBeenCalledWith({ to: '/onboarding', replace: true })
+      expect(html).toContain('data-testid="app-shell-skeleton"')
+      expect(html).not.toContain('data-testid="app-shell"')
+      expect(html).not.toContain('data-testid="route-outlet"')
+    },
+  )
+
+  it('renders Outlet for owner without redirecting to onboarding', () => {
     pathnameMock.current = '/'
-    useOptionalAppProfileMock.mockReturnValue({
-      me: baseMe,
-      role: null,
-      access: 'no-organization',
-    })
-
-    const onboardingHtml = renderToStaticMarkup(<AppLayout />)
-    expect(onboardingHtml).toContain('data-testid="app-shell"')
-    expect(onboardingHtml).toContain('data-testid="organization-onboarding"')
-    expect(onboardingHtml).not.toContain('data-testid="route-outlet"')
-
     useOptionalAppProfileMock.mockReturnValue({
       me: ownerMe,
       role: 'owner',
       access: 'allow',
     })
 
-    const dashboardHtml = renderToStaticMarkup(<AppLayout />)
-    expect(dashboardHtml).toContain('data-testid="app-shell"')
-    expect(dashboardHtml).toContain('data-testid="route-outlet"')
-    expect(dashboardHtml).not.toContain('data-testid="organization-onboarding"')
-  })
-
-  it('does not block /profile when access is no-organization', () => {
-    pathnameMock.current = '/profile'
-    useOptionalAppProfileMock.mockReturnValue({
-      me: baseMe,
-      role: null,
-      access: 'no-organization',
-    })
-
-    const profileHtml = renderToStaticMarkup(<AppLayout />)
-    expect(profileHtml).toContain('data-testid="app-shell"')
-    expect(profileHtml).toContain('data-testid="route-outlet"')
-    expect(profileHtml).not.toContain('data-testid="organization-onboarding"')
+    const html = renderToStaticMarkup(<AppLayout />)
+    expect(html).toContain('data-testid="app-shell"')
+    expect(html).toContain('data-testid="route-outlet"')
+    expect(navigateMock).not.toHaveBeenCalledWith({ to: '/onboarding', replace: true })
   })
 
   it('renders Forbidden when role lacks permission for admin settings routes', () => {

@@ -67,4 +67,41 @@ describe('_app route beforeLoad', () => {
 
     expect(signOutMock).toHaveBeenCalledTimes(1)
   })
+
+  it('redirects to /onboarding when the user has no active organization', async () => {
+    vi.stubGlobal('window', {
+      location: { origin: 'http://localhost:3000', pathname: '/profile', replace: vi.fn() },
+    })
+    restoreSessionMock.mockResolvedValueOnce({
+      session: {
+        email: 'sari@example.com',
+        expiresAt: Math.floor(Date.now() / 1000) + 3600,
+        organizationId: null,
+      },
+      expired: false,
+    })
+
+    const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+    vi.spyOn(queryClient, 'ensureQueryData').mockResolvedValueOnce({
+      user: {
+        id: '10000000-0000-4000-8000-000000000002',
+        email: 'sari@example.com',
+        fullName: 'Sari Wulandari',
+        avatarPreset: 'preset-01',
+        hasCustomAvatar: false,
+        avatarUrl: '/avatars/preset-01.webp',
+      },
+      memberships: [],
+      activeOrganizationId: null,
+    })
+
+    const beforeLoad = Route.options.beforeLoad as (ctx: {
+      context: { queryClient: QueryClient }
+      location: { pathname: string }
+    }) => Promise<unknown>
+
+    await expect(
+      beforeLoad({ context: { queryClient }, location: { pathname: '/profile' } }),
+    ).rejects.toMatchObject({ options: { to: '/onboarding', replace: true } })
+  })
 })
