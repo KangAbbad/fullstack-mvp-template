@@ -2,7 +2,7 @@ import { mergeProps } from '@base-ui/react/merge-props'
 import { useRender } from '@base-ui/react/use-render'
 import { useSelector } from '@legendapp/state/react'
 import { cva, type VariantProps } from 'class-variance-authority'
-import { PanelLeftIcon, XIcon } from 'lucide-react'
+import { ArrowDownIcon, PanelLeftIcon, XIcon } from 'lucide-react'
 import {
   createContext,
   useCallback,
@@ -16,6 +16,7 @@ import {
   type Ref,
   type RefObject,
 } from 'react'
+import { shellCopy } from '@/components/layout/shell-copy'
 import { Button } from '@/components/ui/button'
 import { Separator } from '@/components/ui/separator'
 import { useIsMobile } from '@/hooks/use-mobile'
@@ -398,17 +399,80 @@ export function SidebarSeparator({ className, ...props }: ComponentProps<typeof 
   )
 }
 
-export function SidebarContent({ className, ...props }: ComponentProps<'div'>) {
+export function SidebarContent({ className, onScroll, ...props }: ComponentProps<'div'>) {
+  const scrollRef = useRef<HTMLDivElement>(null)
+  const [canScrollUp, setCanScrollUp] = useState(false)
+  const [canScrollDown, setCanScrollDown] = useState(false)
+
+  const updateScrollHints = useCallback(() => {
+    const el = scrollRef.current
+    if (!el) return
+    setCanScrollUp(el.scrollTop > 2)
+    setCanScrollDown(el.scrollTop + el.clientHeight < el.scrollHeight - 2)
+  }, [])
+
+  useEffect(() => {
+    const el = scrollRef.current
+    if (!el) return
+    updateScrollHints()
+    const resizeObserver =
+      typeof ResizeObserver !== 'undefined' ? new ResizeObserver(updateScrollHints) : null
+    resizeObserver?.observe(el)
+    const mutationObserver =
+      typeof MutationObserver !== 'undefined' ? new MutationObserver(updateScrollHints) : null
+    mutationObserver?.observe(el, { childList: true, subtree: true })
+    window.addEventListener('resize', updateScrollHints)
+    return () => {
+      resizeObserver?.disconnect()
+      mutationObserver?.disconnect()
+      window.removeEventListener('resize', updateScrollHints)
+    }
+  }, [updateScrollHints])
+
   return (
-    <div
-      data-slot="sidebar-content"
-      data-sidebar="content"
-      className={cn(
-        'flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto px-2 py-2 group-data-[collapsible=icon]:overflow-visible',
-        className,
-      )}
-      {...props}
-    />
+    <div className="relative flex min-h-0 flex-1 flex-col">
+      <div
+        ref={scrollRef}
+        data-slot="sidebar-content"
+        data-sidebar="content"
+        onScroll={(event) => {
+          updateScrollHints()
+          onScroll?.(event)
+        }}
+        className={cn(
+          'flex min-h-0 sidebar-scroll flex-1 flex-col gap-2 overflow-y-auto px-2 py-2 group-data-[collapsible=icon]:overflow-visible',
+          className,
+        )}
+        {...props}
+      />
+      <div
+        aria-hidden="true"
+        className={cn(
+          'pointer-events-none absolute inset-x-0 top-0 z-10 h-7 bg-linear-to-b from-sidebar to-transparent transition-opacity duration-200 group-data-[collapsible=icon]:hidden motion-reduce:transition-none',
+          canScrollUp ? 'opacity-100' : 'opacity-0',
+        )}
+      />
+      <div
+        aria-hidden="true"
+        className={cn(
+          'pointer-events-none absolute inset-x-0 bottom-0 z-10 h-14 bg-linear-to-t from-sidebar via-sidebar/80 to-transparent transition-opacity duration-200 group-data-[collapsible=icon]:hidden motion-reduce:transition-none',
+          canScrollDown ? 'opacity-100' : 'opacity-0',
+        )}
+      />
+      {canScrollDown ? (
+        <div className="pointer-events-none absolute inset-x-0 bottom-2 z-20 flex justify-center group-data-[collapsible=icon]:hidden">
+          <button
+            type="button"
+            aria-label={shellCopy.scrollDownLabel}
+            title={shellCopy.scrollDownTitle}
+            onClick={() => scrollRef.current?.scrollBy({ top: 180, behavior: 'smooth' })}
+            className="pointer-events-auto inline-flex size-8 cursor-pointer items-center justify-center rounded-full border border-sidebar-border bg-sidebar/95 text-sidebar-primary shadow-xs backdrop-blur-xs transition-colors hover:bg-sidebar-accent hover:text-sidebar-foreground focus-visible:ring-2 focus-visible:ring-sidebar-ring"
+          >
+            <ArrowDownIcon className="size-4" aria-hidden="true" />
+          </button>
+        </div>
+      ) : null}
+    </div>
   )
 }
 

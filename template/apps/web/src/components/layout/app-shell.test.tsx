@@ -3,7 +3,12 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import type { ReactNode } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, it, vi } from 'vitest'
-import { SidebarHeader, SidebarMenuButton, SidebarProvider } from '@/components/ui/sidebar'
+import {
+  SidebarContent,
+  SidebarHeader,
+  SidebarMenuButton,
+  SidebarProvider,
+} from '@/components/ui/sidebar'
 import { AppShell } from './app-shell'
 import { SaasLanding } from './saas-landing'
 
@@ -124,6 +129,25 @@ describe('AppShell archetypes & SaasLanding', () => {
     )
     expect(desktopHeaderHtml).toContain('data-slot="sidebar-header"')
     expect(desktopHeaderHtml).not.toContain('pr-16')
+  })
+
+  it('renders scroll fade overlays and slim scrollbar class on SidebarContent', () => {
+    mockIsMobile.mockReturnValue(false)
+    const html = renderToStaticMarkup(
+      <SidebarProvider>
+        <SidebarContent>
+          <div>nav-items</div>
+        </SidebarContent>
+      </SidebarProvider>,
+    )
+    expect(html).toContain('nav-items')
+    expect(html).toContain('data-slot="sidebar-content"')
+    expect(html).toContain('sidebar-scroll')
+    expect(html).toContain('class="relative flex min-h-0 flex-1 flex-col"')
+    expect(html).toContain('bg-linear-to-b from-sidebar to-transparent')
+    expect(html).toContain('bg-linear-to-t from-sidebar via-sidebar/80 to-transparent')
+    expect(html).toContain('aria-hidden="true"')
+    expect(html).toContain('group-data-[collapsible=icon]:hidden')
   })
 
   it('renders minimal archetype as a clean top-bar layout without sidebar', () => {
