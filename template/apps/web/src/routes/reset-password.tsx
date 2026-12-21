@@ -4,7 +4,7 @@ import { useLayoutEffect, useState, type FormEvent } from 'react'
 import { AppLogoMark } from '@/components/layout/app-logo'
 import { Button } from '@/components/ui/button'
 import { FormField } from '@/components/ui/field'
-import { Input } from '@/components/ui/input'
+import { PasswordInput } from '@/components/ui/password-input'
 import { signOut, updatePassword } from '@/lib/auth-client'
 import {
   authFieldErrors,
@@ -83,10 +83,9 @@ function ResetPasswordPage() {
             required
             error={fieldError.password}
           >
-            <Input
+            <PasswordInput
               id="password"
               name="password"
-              type="password"
               value={password}
               autoComplete="new-password"
               required
@@ -101,10 +100,9 @@ function ResetPasswordPage() {
             required
             error={fieldError.confirmPassword}
           >
-            <Input
+            <PasswordInput
               id="confirmPassword"
               name="confirmPassword"
-              type="password"
               value={confirmPassword}
               autoComplete="new-password"
               required

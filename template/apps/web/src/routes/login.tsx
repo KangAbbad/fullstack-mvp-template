@@ -6,6 +6,7 @@ import { AppLogoMark } from '@/components/layout/app-logo'
 import { Button } from '@/components/ui/button'
 import { FormField } from '@/components/ui/field'
 import { Input } from '@/components/ui/input'
+import { PasswordInput } from '@/components/ui/password-input'
 import { fetchOauthGoogleEnabled, restoreSession, signIn } from '@/lib/auth-client'
 import {
   authUi,
@@ -186,10 +187,9 @@ function LoginPage() {
             required
             error={fieldError.password}
           >
-            <Input
+            <PasswordInput
               id="password"
               name="password"
-              type="password"
               value={password}
               autoComplete="current-password"
               required
