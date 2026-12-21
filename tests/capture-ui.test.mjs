@@ -57,8 +57,10 @@ describe("template/scripts/capture-ui.mjs", () => {
       join(ROOT, "template", "apps", "web", "src", "routeTree.gen.ts"),
       "utf8",
     );
-    const { publicRoutes, protectedRoutes } =
+    const { publicRoutes, protectedRoutes, onboardingRoutes } =
       discoverRoutesFromRouteTree(routeTree);
+
+    assert.deepEqual(onboardingRoutes, ["/onboarding"]);
 
     assert.deepEqual(publicRoutes, [
       "/forgot-password",
@@ -79,6 +81,7 @@ describe("template/scripts/capture-ui.mjs", () => {
     const discovered = discoverRoutesFromRouteTree(sampleTree);
     assert.deepEqual(discovered.publicRoutes, ["/login"]);
     assert.deepEqual(discovered.protectedRoutes, ["/", "/orders"]);
+    assert.deepEqual(discovered.onboardingRoutes, ["/onboarding"]);
 
     assert.equal(routeToFilename("/"), "index.png");
     assert.equal(routeToFilename("/", "-dark"), "index-dark.png");
