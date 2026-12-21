@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.1.36-beta.2](https://github.com/KangAbbad/fullstack-mvp-template/compare/v0.1.35-beta.2...v0.1.36-beta.2) (2026-12-21)
+
+
+### Bug Fixes
+
+* **web:** restore default shadcn animation classes on Dialog ([#49](https://github.com/KangAbbad/fullstack-mvp-template/issues/49)) ([b4dca89](https://github.com/KangAbbad/fullstack-mvp-template/commit/b4dca893e8bf1e9d646273b704091410f499f807)), refs [#48](https://github.com/KangAbbad/fullstack-mvp-template/issues/48)
+
 ## [0.1.35-beta.2](https://github.com/KangAbbad/fullstack-mvp-template/compare/v0.1.34-beta.2...v0.1.35-beta.2) (2026-12-21)
 
 
