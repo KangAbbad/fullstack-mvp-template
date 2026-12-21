@@ -79,7 +79,7 @@ function NotFound() {
         <div className="mt-6">
           <Link
             to="/"
-            className="inline-flex h-11 cursor-pointer items-center justify-center rounded-4xl bg-primary px-6 text-sm font-semibold text-primary-foreground transition-colors hover:bg-primary/90 active:scale-[0.98]"
+            className="inline-flex h-11 cursor-pointer items-center justify-center rounded-full bg-primary px-6 text-sm font-semibold text-primary-foreground transition-colors hover:bg-primary/90 active:scale-[0.98]"
           >
             Kembali ke dasbor
           </Link>
@@ -112,13 +112,13 @@ function RootError({ error, reset }: ErrorComponentProps) {
           <Button
             type="button"
             onClick={reset}
-            className="rounded-4xl px-6 font-semibold active:scale-[0.98]"
+            className="rounded-full px-6 font-semibold active:scale-[0.98]"
           >
             Coba lagi
           </Button>
           <Link
             to="/"
-            className="inline-flex h-11 cursor-pointer items-center justify-center rounded-4xl border border-border px-6 text-sm font-semibold transition-colors hover:bg-muted active:scale-[0.98]"
+            className="inline-flex h-11 cursor-pointer items-center justify-center rounded-full border border-border px-6 text-sm font-semibold transition-colors hover:bg-muted active:scale-[0.98]"
           >
             Kembali ke beranda
           </Link>

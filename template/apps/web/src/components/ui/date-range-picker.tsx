@@ -185,7 +185,7 @@ function MonthGrid({
     <button
       type="button"
       aria-label="Bulan sebelumnya"
-      className="flex size-9 cursor-pointer items-center justify-center rounded-4xl text-foreground transition-colors hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+      className="flex size-9 cursor-pointer items-center justify-center rounded-full text-foreground transition-colors hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
       onClick={onPrevMonth}
     >
       <ChevronLeftIcon className="size-4" aria-hidden="true" />
@@ -197,7 +197,7 @@ function MonthGrid({
       type="button"
       aria-label="Bulan berikutnya"
       className={cn(
-        'size-9 cursor-pointer items-center justify-center rounded-4xl text-foreground transition-colors hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none',
+        'size-9 cursor-pointer items-center justify-center rounded-full text-foreground transition-colors hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none',
         showNextOnMobile ? 'flex md:hidden' : 'flex',
       )}
       onClick={onNextMonth}
@@ -348,7 +348,7 @@ export function DateRangePicker({
       type="button"
       aria-label="Hapus rentang tanggal"
       data-slot="date-range-picker-clear"
-      className="absolute top-1/2 right-1.5 flex size-8 -translate-y-1/2 cursor-pointer items-center justify-center rounded-4xl text-muted-foreground transition-colors hover:bg-accent hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+      className="absolute top-1/2 right-1.5 flex size-8 -translate-y-1/2 cursor-pointer items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-accent hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
       onClick={(event) => {
         event.stopPropagation()
         onChange({ from: '', to: '' })
