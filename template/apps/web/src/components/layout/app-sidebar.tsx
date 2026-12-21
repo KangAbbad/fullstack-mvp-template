@@ -122,7 +122,9 @@ export function AppSidebar({ me, role }: { me: MeResponseDTO; role: RoleDTO | nu
                       tooltip={item.label}
                     >
                       <Icon className="size-4 shrink-0" />
-                      <span>{item.label}</span>
+                      <span className="truncate group-data-[collapsible=icon]:hidden">
+                        {item.label}
+                      </span>
                     </SidebarMenuButton>
                   </SidebarMenuItem>
                 )
@@ -147,7 +149,9 @@ export function AppSidebar({ me, role }: { me: MeResponseDTO; role: RoleDTO | nu
                         tooltip={item.label}
                       >
                         <Icon className="size-4 shrink-0" />
-                        <span>{item.label}</span>
+                        <span className="truncate group-data-[collapsible=icon]:hidden">
+                          {item.label}
+                        </span>
                       </SidebarMenuButton>
                     </SidebarMenuItem>
                   )

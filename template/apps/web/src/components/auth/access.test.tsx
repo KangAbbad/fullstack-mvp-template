@@ -131,6 +131,37 @@ describe('OrganizationOnboarding UI', () => {
   })
 })
 
+describe('OrganizationOnboarding standalone mode', () => {
+  it('uses a 2-column grid and hides the duplicate sign-out button', () => {
+    const queryClient = new QueryClient()
+    const copy = getMessages(appLocale).onboarding
+    const html = renderToStaticMarkup(
+      <QueryClientProvider client={queryClient}>
+        <NoOrganizationAccess me={emptyMe} standalone />
+      </QueryClientProvider>,
+    )
+
+    expect(html).toContain('space-y-6')
+    expect(html).toContain('grid grid-cols-1 gap-5 lg:grid-cols-2')
+    expect(html).toContain(copy.ownerTitle)
+    expect(html).toContain(copy.memberTitle)
+    expect(html).toContain(copy.reloadButton)
+    expect(html).not.toContain(copy.signOutButton)
+    expect(html).not.toContain('text-xs')
+  })
+
+  it('keeps sign-out in default mode', () => {
+    const queryClient = new QueryClient()
+    const html = renderToStaticMarkup(
+      <QueryClientProvider client={queryClient}>
+        <NoOrganizationAccess />
+      </QueryClientProvider>,
+    )
+    expect(html).toContain(getMessages(appLocale).onboarding.signOutButton)
+    expect(html).not.toContain('lg:grid-cols-2')
+  })
+})
+
 describe('validateOrganizationName', () => {
   it('rejects empty, whitespace-only, and over-120-character organization names', () => {
     const messages = getMessages('id')

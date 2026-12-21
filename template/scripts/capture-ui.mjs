@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
- * Captures full-page screenshots for all public, protected, and 404 routes in `apps/web`
- * (plus dark mode on `/`), using isolated Playwright `/api/*` network mocks so protected
+ * Captures full-page screenshots for all public, onboarding, protected, and 404 routes in
+ * `apps/web` (plus dark mode on `/`), using isolated Playwright `/api/*` network mocks so protected
  * routes render cleanly in any development session without adding auth bypasses to app code.
  *
  * Usage:
@@ -56,7 +56,7 @@ export function parseCaptureArgs(argv = []) {
 }
 
 /**
- * Discovers static public and protected routes from TanStack Router's generated `routeTree.gen.ts`.
+ * Discovers static public, onboarding, and protected routes from TanStack Router's generated `routeTree.gen.ts`.
  */
 export function discoverRoutesFromRouteTree(routeTreeSource) {
   const idBlockMatch = routeTreeSource.match(/export interface FileRoutesById\s*\{([\s\S]*?)\n\}/)
@@ -64,17 +64,23 @@ export function discoverRoutesFromRouteTree(routeTreeSource) {
     return {
       publicRoutes: ['/login', '/signup', '/forgot-password', '/reset-password'],
       protectedRoutes: ['/', '/profile', '/settings/users', '/settings/audit-logs'],
+      onboardingRoutes: ['/onboarding'],
     }
   }
 
   const publicRoutes = []
   const protectedRoutes = []
+  const onboardingRoutes = []
   const entryRegex = /^\s*'([^']+)':\s*typeof\s+/gm
   let match
 
   while ((match = entryRegex.exec(idBlockMatch[1])) !== null) {
     const routeId = match[1]
     if (routeId === '__root__' || routeId === '/_app') continue
+    if (routeId === '/onboarding') {
+      onboardingRoutes.push(routeId)
+      continue
+    }
     if (routeId.startsWith('/api/') || routeId === '/api' || routeId.includes('$')) continue
 
     if (routeId.startsWith('/_app/')) {
@@ -88,7 +94,7 @@ export function discoverRoutesFromRouteTree(routeTreeSource) {
   protectedRoutes.sort((a, b) => (a === '/' ? -1 : b === '/' ? 1 : a.localeCompare(b)))
   publicRoutes.sort((a, b) => a.localeCompare(b))
 
-  return { publicRoutes, protectedRoutes }
+  return { publicRoutes, protectedRoutes, onboardingRoutes }
 }
 
 export function routeToFilename(routePath, suffix = '') {
@@ -300,7 +306,8 @@ export async function runUiCapture({
 
   const routeTreePath = join(rootDir, 'apps', 'web', 'src', 'routeTree.gen.ts')
   const routeTreeSource = existsSync(routeTreePath) ? readFileSync(routeTreePath, 'utf8') : ''
-  const { publicRoutes, protectedRoutes } = discoverRoutesFromRouteTree(routeTreeSource)
+  const { publicRoutes, protectedRoutes, onboardingRoutes } =
+    discoverRoutesFromRouteTree(routeTreeSource)
 
   let serverHandle = null
   let baseUrl = url ? url.replace(/\/+$/, '') : null
@@ -332,8 +339,40 @@ export async function runUiCapture({
     }
     await publicContext.close()
 
-    // 2. Protected routes (isolated Playwright /api/* mock, zero app auth bypass)
+    // 2. Onboarding routes (authenticated session without an organization)
     const mocks = buildMockPayloads()
+    const onboardingContext = await browser.newContext({ viewport: { width: 1280, height: 800 } })
+    await onboardingContext.route(
+      (reqUrl) => reqUrl.pathname.startsWith('/api/'),
+      async (route) => {
+        const pathname = new URL(route.request().url()).pathname
+        let body = { items: [], total: 0, limit: 20, offset: 0 }
+        if (pathname === '/api/auth/session') body = { ...mocks.session, organizationId: null }
+        else if (pathname === '/api/me') {
+          body = { user: mocks.me.user, memberships: [], activeOrganizationId: null }
+        }
+        return route.fulfill({
+          status: 200,
+          contentType: 'application/json',
+          body: JSON.stringify(body),
+        })
+      },
+    )
+    const onboardingPage = await onboardingContext.newPage()
+    for (const routePath of onboardingRoutes) {
+      await onboardingPage.goto(`${baseUrl}${routePath}`, { waitUntil: 'load' })
+      await onboardingPage.locator('main h1').first().waitFor({ timeout: 15_000 })
+      await onboardingPage.evaluate(() => document.fonts.ready)
+      await onboardingPage.waitForTimeout(450)
+      const fileName = routeToFilename(routePath)
+      const dest = join(resolvedOutDir, fileName)
+      await onboardingPage.screenshot({ path: dest, fullPage: true })
+      captured.push({ route: routePath, file: dest, theme: 'light' })
+      console.log(`Captured ${fileName} <- ${onboardingPage.url()}`)
+    }
+    await onboardingContext.close()
+
+    // 3. Protected routes (isolated Playwright /api/* mock, zero app auth bypass)
     const authContext = await browser.newContext({ viewport: { width: 1280, height: 800 } })
     await authContext.route(
       (reqUrl) => reqUrl.pathname.startsWith('/api/'),
@@ -388,7 +427,7 @@ export async function runUiCapture({
       console.log(`Captured ${fileName} <- ${authPage.url()}`)
     }
 
-    // 3. Dark mode capture on `/`
+    // 4. Dark mode capture on `/`
     if (protectedRoutes.includes('/')) {
       await authPage.evaluate(() => {
         window.localStorage.setItem('starter-app:theme', 'dark')
@@ -423,7 +462,7 @@ if (isDirectRun) {
         [
           'Usage: node scripts/capture-ui.mjs [--url <url>] [--out <dir>] [--port <port>]',
           '',
-          'Captures full-page screenshots for all public, protected, and 404 routes.',
+          'Captures full-page screenshots for all public, onboarding, protected, 404, and dark-mode routes.',
           'Protected routes use isolated Playwright /api/* mocks (no app auth bypass).',
         ].join('\n'),
       )
