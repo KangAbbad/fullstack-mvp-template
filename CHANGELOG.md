@@ -1,5 +1,19 @@
 # Changelog
 
+## [0.1.35-beta.2](https://github.com/KangAbbad/fullstack-mvp-template/compare/v0.1.34-beta.2...v0.1.35-beta.2) (2026-12-21)
+
+
+### Features
+
+* **web:** add sidebar scroll fade hints, slim scrollbar, and scroll-down button (Refs [#41](https://github.com/KangAbbad/fullstack-mvp-template/issues/41)) ([#42](https://github.com/KangAbbad/fullstack-mvp-template/issues/42)) ([eff5a8b](https://github.com/KangAbbad/fullstack-mvp-template/commit/eff5a8b503ddd153e59425362726aafbea2fc239))
+
+
+### Bug Fixes
+
+* **web:** scope 4px tactile radius floor via --radius-tactile and sync edge-to-edge sidebar ([#45](https://github.com/KangAbbad/fullstack-mvp-template/issues/45)) ([502e11e](https://github.com/KangAbbad/fullstack-mvp-template/commit/502e11e61de748971e8e4132ea2382f7355a5862))
+* **web:** sync sidebar fixes and standalone /onboarding route ([#40](https://github.com/KangAbbad/fullstack-mvp-template/issues/40)) ([3d11551](https://github.com/KangAbbad/fullstack-mvp-template/commit/3d115512e5191c643498cad2ea5f5192339c1261))
+* **web:** use PasswordInput toggle on login, signup, and reset-password routes ([#43](https://github.com/KangAbbad/fullstack-mvp-template/issues/43)) ([d93fde8](https://github.com/KangAbbad/fullstack-mvp-template/commit/d93fde8db5560958b8796df31e95fdf6f27b0a78))
+
 ## [0.1.34-beta.2](https://github.com/KangAbbad/fullstack-mvp-template/compare/v0.1.33-beta.2...v0.1.34-beta.2) (2026-12-16)
 
 

@@ -54,6 +54,8 @@ const id = {
   shell: {
     users: 'Pengguna',
     auditLogs: 'Riwayat audit',
+    scrollDownLabel: 'Scroll ke bawah untuk menu lain',
+    scrollDownTitle: 'Scroll ke bawah',
   },
   onboarding: {
     title: 'Siapkan organisasi Anda',
@@ -73,6 +75,11 @@ const id = {
     reloadButton: 'Muat ulang akses',
     reloadingButton: 'Memeriksa akses...',
     signOutButton: 'Keluar',
+    pageTitle: 'Siapkan organisasi',
+    loadingLabel: 'Memuat',
+    loadErrorTitle: 'Tidak bisa memuat halaman',
+    loadErrorFallback: 'Tidak bisa memuat detail sesi. Silakan masuk kembali.',
+    backToLogin: 'Masuk kembali',
   },
 }
 
@@ -120,6 +127,8 @@ const en: Dict = {
   shell: {
     users: 'Users',
     auditLogs: 'Audit log',
+    scrollDownLabel: 'Scroll down for more menu items',
+    scrollDownTitle: 'Scroll down',
   },
   onboarding: {
     title: 'Set up your organization',
@@ -139,6 +148,11 @@ const en: Dict = {
     reloadButton: 'Check access',
     reloadingButton: 'Checking access...',
     signOutButton: 'Sign out',
+    pageTitle: 'Set up organization',
+    loadingLabel: 'Loading',
+    loadErrorTitle: 'Unable to load this page',
+    loadErrorFallback: 'Unable to load session details. Please sign in again.',
+    backToLogin: 'Back to sign in',
   },
 }
 

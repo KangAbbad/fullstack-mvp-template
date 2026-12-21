@@ -115,7 +115,7 @@ describe("Layer 1: evals/run-template-evals.mjs", () => {
       agentsFiles: [...baseSnapshot.agentsFiles, "skills/leaked/SKILL.md"],
       cliSource: `${baseSnapshot.cliSource}\nconst REQUIRED_PLUGINS = ['kit'];\n`,
       drizzleSqlFiles: [...baseSnapshot.drizzleSqlFiles, "9999_orphan.sql"],
-      projectContextContent: baseSnapshot.projectContextContent.replace(
+      projectContextContent: baseSnapshot.projectContextContent.replaceAll(
         "__PACKAGE_MANAGER__",
         "bun",
       ),
