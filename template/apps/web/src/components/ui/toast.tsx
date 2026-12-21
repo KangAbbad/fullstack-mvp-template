@@ -27,7 +27,7 @@ export function ToastList({
           role={item.variant === 'destructive' ? 'alert' : 'status'}
           data-variant={item.variant}
           className={cn(
-            'pointer-events-auto flex w-full max-w-sm animate-in items-start gap-3 rounded-2xl border px-4 py-3 text-sm font-medium shadow-lg fade-in slide-in-from-bottom-2',
+            'pointer-events-auto flex w-full max-w-sm animate-in items-start gap-3 rounded-tactile border px-4 py-3 text-sm font-medium shadow-lg fade-in slide-in-from-bottom-2',
             VARIANT_CLASS[item.variant],
           )}
         >
@@ -36,7 +36,7 @@ export function ToastList({
             type="button"
             aria-label="Tutup notifikasi"
             onClick={() => onDismiss(item.id)}
-            className="-my-1 -mr-2 inline-flex size-8 shrink-0 cursor-pointer items-center justify-center rounded-full hover:bg-black/5"
+            className="-my-1 -mr-2 inline-flex size-8 shrink-0 cursor-pointer items-center justify-center rounded-4xl hover:bg-black/5"
           >
             <span aria-hidden="true">×</span>
           </button>

@@ -319,7 +319,7 @@ export function DatePicker({
           aria-invalid={normalizedAriaInvalid}
           aria-required={normalizedAriaRequired}
           data-slot="date-picker-input"
-          className={cn('h-11 rounded-xl pr-11 tabular-nums', className)}
+          className={cn('h-11 rounded-tactile pr-11 tabular-nums', className)}
           onChange={(event) => updateInputText(event.target.value)}
           onBlur={commitEditingText}
           onKeyDown={processInputKeyDown}
@@ -332,7 +332,7 @@ export function DatePicker({
               disabled={disabled}
               aria-label="Pilih tanggal"
               data-slot="date-picker-trigger"
-              className="absolute top-1/2 right-1.5 flex size-9 -translate-y-1/2 cursor-pointer items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-accent hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-50"
+              className="absolute top-1/2 right-1.5 flex size-9 -translate-y-1/2 cursor-pointer items-center justify-center rounded-tactile text-muted-foreground transition-colors hover:bg-accent hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-50"
             >
               <CalendarIcon className="size-4" aria-hidden="true" />
             </button>
@@ -351,7 +351,7 @@ export function DatePicker({
             <button
               type="button"
               aria-label="Bulan sebelumnya"
-              className="flex size-9 cursor-pointer items-center justify-center rounded-full text-foreground transition-colors hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+              className="flex size-9 cursor-pointer items-center justify-center rounded-4xl text-foreground transition-colors hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
               onClick={() => setViewMonth((prev) => addMonths(prev, -1))}
             >
               <ChevronLeftIcon className="size-4" aria-hidden="true" />
@@ -360,7 +360,7 @@ export function DatePicker({
             <button
               type="button"
               aria-label="Bulan berikutnya"
-              className="flex size-9 cursor-pointer items-center justify-center rounded-full text-foreground transition-colors hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+              className="flex size-9 cursor-pointer items-center justify-center rounded-4xl text-foreground transition-colors hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
               onClick={() => setViewMonth((prev) => addMonths(prev, 1))}
             >
               <ChevronRightIcon className="size-4" aria-hidden="true" />
