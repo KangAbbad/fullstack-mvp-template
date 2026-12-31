@@ -9,6 +9,19 @@ import { Combobox, type ComboboxOption } from './combobox'
 import { DatePicker } from './date-picker'
 import { DateRangePicker } from './date-range-picker'
 import { ConfirmDeleteDialog, Dialog } from './dialog'
+import {
+  Drawer,
+  DrawerClose,
+  DrawerContent,
+  DrawerDescription,
+  DrawerFooter,
+  DrawerHeader,
+  DrawerOverlay,
+  DrawerPortal,
+  DrawerSwipeHandle,
+  DrawerTitle,
+  DrawerTrigger,
+} from './drawer'
 import { FormField } from './field'
 import { Input } from './input'
 import {
@@ -962,5 +975,89 @@ describe('UI Design System components', () => {
     expect(html).toContain('data-slot="input-group-button"')
     expect(html).toContain('Lunas penuh')
     expect(html).toContain('tabular-nums')
+  })
+
+  it('exports Base UI Drawer primitives and renders SSR-safe trigger, swipe handle, and open states', () => {
+    for (const primitive of [
+      Drawer,
+      DrawerClose,
+      DrawerContent,
+      DrawerDescription,
+      DrawerFooter,
+      DrawerHeader,
+      DrawerOverlay,
+      DrawerPortal,
+      DrawerSwipeHandle,
+      DrawerTitle,
+      DrawerTrigger,
+    ]) {
+      expect(typeof primitive).toBe('function')
+    }
+
+    const closedHtml = renderToStaticMarkup(
+      <Drawer>
+        <DrawerTrigger>Buka drawer</DrawerTrigger>
+        <DrawerContent>
+          <DrawerHeader>
+            <DrawerTitle>Judul drawer</DrawerTitle>
+            <DrawerDescription>Deskripsi drawer</DrawerDescription>
+          </DrawerHeader>
+          <DrawerFooter>
+            <DrawerClose>Tutup</DrawerClose>
+          </DrawerFooter>
+        </DrawerContent>
+      </Drawer>,
+    )
+
+    expect(closedHtml).toContain('data-slot="drawer-trigger"')
+    expect(closedHtml).toContain('aria-haspopup="dialog"')
+    expect(closedHtml).toContain('aria-expanded="false"')
+    expect(closedHtml).toContain('Buka drawer')
+    expect(closedHtml).not.toContain('data-slot="drawer-popup"')
+
+    const handleHtml = renderToStaticMarkup(<DrawerSwipeHandle />)
+    expect(handleHtml).toContain('data-slot="drawer-swipe-handle"')
+    expect(handleHtml).toContain('aria-hidden="true"')
+
+    const openDesktopHtml = renderToStaticMarkup(
+      <Drawer open swipeDirection="right" showSwipeHandle={false} onOpenChange={() => {}}>
+        <DrawerTrigger>Buka kanan</DrawerTrigger>
+        <DrawerContent>
+          <DrawerHeader>
+            <DrawerTitle>Detail kanan</DrawerTitle>
+            <DrawerDescription>Panel desktop/tablet</DrawerDescription>
+          </DrawerHeader>
+          <DrawerFooter>
+            <DrawerClose>Tutup</DrawerClose>
+          </DrawerFooter>
+        </DrawerContent>
+      </Drawer>,
+    )
+
+    expect(openDesktopHtml).toContain('data-slot="drawer-trigger"')
+    expect(openDesktopHtml).toContain('aria-haspopup="dialog"')
+    expect(openDesktopHtml).toContain('Buka kanan')
+    expect(openDesktopHtml).not.toContain('data-slot="drawer-popup"')
+    expect(openDesktopHtml).not.toContain('data-slot="drawer-swipe-handle"')
+
+    const openMobileHtml = renderToStaticMarkup(
+      <Drawer open swipeDirection="down" showSwipeHandle onOpenChange={() => {}}>
+        <DrawerTrigger>Buka bawah</DrawerTrigger>
+        <DrawerContent>
+          <DrawerHeader>
+            <DrawerTitle>Detail bawah</DrawerTitle>
+            <DrawerDescription>Panel mobile</DrawerDescription>
+          </DrawerHeader>
+          <DrawerFooter>
+            <DrawerClose>Tutup</DrawerClose>
+          </DrawerFooter>
+        </DrawerContent>
+      </Drawer>,
+    )
+
+    expect(openMobileHtml).toContain('data-slot="drawer-trigger"')
+    expect(openMobileHtml).toContain('aria-haspopup="dialog"')
+    expect(openMobileHtml).toContain('Buka bawah')
+    expect(openMobileHtml).not.toContain('data-slot="drawer-popup"')
   })
 })
