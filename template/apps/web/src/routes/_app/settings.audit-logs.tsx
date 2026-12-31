@@ -10,12 +10,12 @@ import { createFileRoute } from '@tanstack/react-router'
 import { EyeIcon, HistoryIcon, SearchIcon } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { RequireRole } from '@/components/auth/access'
+import { FormDrawer } from '@/components/form-drawer'
 import { PageHeader } from '@/components/layout/page-header'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
 import { DateRangePicker, type DateRange } from '@/components/ui/date-range-picker'
-import { Dialog } from '@/components/ui/dialog'
 import { DEFAULT_PAGE_SIZE } from '@/components/ui/pagination'
 import { ResponsiveDataList } from '@/components/ui/responsive-data-list'
 import { SimpleSelect, type SelectOption } from '@/components/ui/select'
@@ -65,7 +65,6 @@ const auditCopy = {
     dateRangePlaceholder: 'Rentang tanggal',
     dateRangeAria: 'Rentang tanggal riwayat audit',
     noData: 'Tidak ada data',
-    closeLabel: 'Tutup',
     changesSummary: 'Ringkasan perubahan',
     colField: 'Kolom',
     colBefore: 'Sebelum',
@@ -74,7 +73,7 @@ const auditCopy = {
     beforeDataTitle: 'Data sebelum',
     afterDataTitle: 'Data sesudah',
     metadataTitle: 'Informasi tambahan',
-    detailDialogTitle: 'Detail riwayat audit',
+    detailDrawerTitle: 'Detail riwayat audit',
   },
   en: {
     headTitle: 'Audit log · __PROJECT_NAME__',
@@ -105,7 +104,6 @@ const auditCopy = {
     dateRangePlaceholder: 'Date range',
     dateRangeAria: 'Audit log date range',
     noData: 'No data',
-    closeLabel: 'Close',
     changesSummary: 'Change summary',
     colField: 'Field',
     colBefore: 'Before',
@@ -114,7 +112,7 @@ const auditCopy = {
     beforeDataTitle: 'Before data',
     afterDataTitle: 'After data',
     metadataTitle: 'Additional metadata',
-    detailDialogTitle: 'Audit entry details',
+    detailDrawerTitle: 'Audit entry details',
   },
 }[appLocale]
 
@@ -290,11 +288,11 @@ function AuditLogsSettingsPage() {
     setPage(1)
   }
 
-  function showAuditLogDetailDialog(auditLog: AuditLogDTO) {
+  function showAuditLogDetailDrawer(auditLog: AuditLogDTO) {
     setSelectedAuditLog(auditLog)
   }
 
-  function changeDetailDialogOpen(open: boolean) {
+  function changeDetailDrawerOpen(open: boolean) {
     if (!open) setSelectedAuditLog(null)
   }
 
@@ -405,7 +403,7 @@ function AuditLogsSettingsPage() {
                     shortEntityId(auditLog.entityId),
                   )}
                   className="min-h-11"
-                  onClick={() => showAuditLogDetailDialog(auditLog)}
+                  onClick={() => showAuditLogDetailDrawer(auditLog)}
                 >
                   <EyeIcon className="size-4" aria-hidden="true" />
                   {auditCopy.viewDetail}
@@ -453,7 +451,7 @@ function AuditLogsSettingsPage() {
                     shortEntityId(auditLog.entityId),
                   )}
                   className="min-h-11"
-                  onClick={() => showAuditLogDetailDialog(auditLog)}
+                  onClick={() => showAuditLogDetailDrawer(auditLog)}
                 >
                   <EyeIcon className="size-4" aria-hidden="true" />
                   {auditCopy.viewDetail}
@@ -529,7 +527,7 @@ function AuditLogsSettingsPage() {
         {contentView}
       </div>
 
-      <AuditSnapshotDialog auditLog={selectedAuditLog} onOpenChange={changeDetailDialogOpen} />
+      <AuditSnapshotDrawer auditLog={selectedAuditLog} onOpenChange={changeDetailDrawerOpen} />
     </RequireRole>
   )
 }
@@ -554,7 +552,7 @@ function SnapshotSection({ title, data }: { title: string; data: Record<string, 
   )
 }
 
-function AuditSnapshotDialog({
+function AuditSnapshotDrawer({
   auditLog,
   onOpenChange,
 }: {
@@ -567,17 +565,11 @@ function AuditSnapshotDialog({
     [auditLog],
   )
 
-  const dialogDescription = auditLog
+  const drawerDescription = auditLog
     ? `${auditEntityTypeLabel(auditLog.entityType)} · ${formatAuditTimestamp(auditLog.createdAt)}`
     : undefined
 
-  const dialogFooter = (
-    <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
-      {auditCopy.closeLabel}
-    </Button>
-  )
-
-  let dialogBody = null
+  let drawerBody = null
   if (auditLog && actor) {
     const actorEmailText = actor.email ? (
       <p className="text-sm text-muted-foreground">{actor.email}</p>
@@ -587,7 +579,7 @@ function AuditSnapshotDialog({
       changedFieldList.length > 0 ? (
         <section className="space-y-2">
           <h3 className="text-sm font-semibold text-foreground">{auditCopy.changesSummary}</h3>
-          <div className="overflow-hidden rounded-xl border border-border">
+          <div className="overflow-x-auto rounded-xl border border-border">
             <Table>
               <TableHeader>
                 <TableRow>
@@ -616,7 +608,7 @@ function AuditSnapshotDialog({
         </section>
       ) : null
 
-    dialogBody = (
+    drawerBody = (
       <div className="space-y-5">
         <div className="grid grid-cols-1 gap-3 rounded-2xl border border-border bg-muted/30 p-4 sm:grid-cols-2">
           <div>
@@ -654,15 +646,14 @@ function AuditSnapshotDialog({
   }
 
   return (
-    <Dialog
+    <FormDrawer
       open={auditLog !== null}
-      title={auditCopy.detailDialogTitle}
-      description={dialogDescription}
-      footer={dialogFooter}
-      className="max-w-2xl"
+      title={auditCopy.detailDrawerTitle}
+      description={drawerDescription}
+      size="xl"
       onOpenChange={onOpenChange}
     >
-      {dialogBody}
-    </Dialog>
+      {drawerBody}
+    </FormDrawer>
   )
 }
