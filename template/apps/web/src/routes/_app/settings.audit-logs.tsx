@@ -580,7 +580,7 @@ function AuditSnapshotDrawer({
         <section className="space-y-2">
           <h3 className="text-sm font-semibold text-foreground">{auditCopy.changesSummary}</h3>
           <div className="overflow-x-auto rounded-xl border border-border">
-            <Table>
+            <Table className="min-w-120">
               <TableHeader>
                 <TableRow>
                   <TableHead>{auditCopy.colField}</TableHead>
@@ -594,10 +594,10 @@ function AuditSnapshotDrawer({
                     <TableCell className="font-mono text-sm font-medium text-foreground">
                       {changedField.key}
                     </TableCell>
-                    <TableCell className="font-mono text-sm break-all text-muted-foreground">
+                    <TableCell className="font-mono text-sm break-words whitespace-normal text-muted-foreground">
                       {changedField.before}
                     </TableCell>
-                    <TableCell className="font-mono text-sm break-all text-foreground">
+                    <TableCell className="font-mono text-sm break-words whitespace-normal text-foreground">
                       {changedField.after}
                     </TableCell>
                   </TableRow>

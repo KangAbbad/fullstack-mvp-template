@@ -222,12 +222,14 @@
     display: none;
   }
 
-  [data-slot='drawer-content'] {
+  [data-slot='drawer-content'],
+  [data-slot='drawer-body'] {
     scrollbar-width: none;
     -ms-overflow-style: none;
   }
 
-  [data-slot='drawer-content']::-webkit-scrollbar {
+  [data-slot='drawer-content']::-webkit-scrollbar,
+  [data-slot='drawer-body']::-webkit-scrollbar {
     display: none;
   }
 }
