@@ -1,5 +1,20 @@
 # Changelog
 
+## [0.1.37-beta.2](https://github.com/KangAbbad/fullstack-mvp-template/compare/v0.1.36-beta.2...v0.1.37-beta.2) (2026-12-31)
+
+
+### Features
+
+* **ui:** add Base UI drawer primitive and iOS overlay CSS ([fd4d446](https://github.com/KangAbbad/fullstack-mvp-template/commit/fd4d4460796afcae885bac5dda56a686ea892792)), refs [#55](https://github.com/KangAbbad/fullstack-mvp-template/issues/55)
+* **ui:** add responsive FormDrawer and NestedFormDrawer wrapper ([4d3c16c](https://github.com/KangAbbad/fullstack-mvp-template/commit/4d3c16c57b54a33ab0d88594485869b4bf511847)), refs [#57](https://github.com/KangAbbad/fullstack-mvp-template/issues/57)
+* **ui:** migrate form dialogs and audit detail to Base UI Drawer ([acad428](https://github.com/KangAbbad/fullstack-mvp-template/commit/acad428f9a13ccb2c2e42db380a7f1144013a505))
+* **ui:** migrate users forms and audit detail to FormDrawer ([b76af32](https://github.com/KangAbbad/fullstack-mvp-template/commit/b76af327650edef7b69bc8c49f2153095990def0)), refs [#58](https://github.com/KangAbbad/fullstack-mvp-template/issues/58)
+
+
+### Bug Fixes
+
+* **ui:** improve mobile swipe handle contrast, diff table wrapping, and drawer scrollbar ([12d7bf4](https://github.com/KangAbbad/fullstack-mvp-template/commit/12d7bf4d213b474bce4b0a338be16672b484ce34)), refs [#55](https://github.com/KangAbbad/fullstack-mvp-template/issues/55) [#58](https://github.com/KangAbbad/fullstack-mvp-template/issues/58)
+
 ## [0.1.36-beta.2](https://github.com/KangAbbad/fullstack-mvp-template/compare/v0.1.35-beta.2...v0.1.36-beta.2) (2026-12-21)
 
 
