@@ -153,6 +153,11 @@ function DialogSsrFallback({
   )
 }
 
+/**
+ * Reserved for alert/confirmation dialogs (`ConfirmDeleteDialog`, `BlockedDeleteDialog`).
+ * Forms and detail panels should use `FormDrawer` (`@/components/form-drawer`)
+ * backed by Base UI `Drawer` (`@/components/ui/drawer`).
+ */
 export function Dialog({
   open,
   onOpenChange,
