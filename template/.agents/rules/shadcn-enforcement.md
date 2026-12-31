@@ -10,7 +10,7 @@ All UI in `apps/web/src/routes/` and `apps/web/src/components/` must be built wi
 
 - Always follow **`search` -> `docs` -> `add -y`** using the `shadcn` CLI with `--cwd apps/web` (`bunx shadcn@latest ... --cwd apps/web`, or `pnpm dlx` / `npx` matching `__PACKAGE_MANAGER__`), or the `shadcn` MCP server and skill before writing UI code.
 - **On-demand installation only**: install a component only when a feature actively renders it. Never pre-install or scaffold unused components in `apps/web/src/components/ui/`.
-- **Starter primitives vs. feature wrappers**: `apps/web/src/components/ui/` contains official ShadCN registry primitives plus starter-provided custom primitives (such as `currency-input`, `money`, `user-avatar`, `states`, `row-actions`, `segmented-control`, `radio-card-group`, `responsive-data-list`, `password-input`, `search-input`, and `attachment`). You may customize existing files in `apps/web/src/components/ui/`, and you must install new registry primitives via `shadcn add`. Place new feature or domain wrappers in `apps/web/src/components/`, never as manually created files in `apps/web/src/components/ui/`.
+- **Starter primitives vs. feature wrappers**: `apps/web/src/components/ui/` contains official ShadCN registry primitives (including `drawer`) plus starter-provided custom primitives (such as `currency-input`, `money`, `user-avatar`, `states`, `row-actions`, `segmented-control`, `radio-card-group`, `responsive-data-list`, `password-input`, `search-input`, and `attachment`). You may customize existing files in `apps/web/src/components/ui/`, and you must install new registry primitives via `shadcn add`. Place new feature or domain wrappers in `apps/web/src/components/`, never as manually created files in `apps/web/src/components/ui/`.
 - Do not hand-roll primitives (buttons, dialogs, tabs, cards, inputs, selects, tooltips, tables, skeletons, separators, badges, avatars, or progress bars) when an equivalent exists in the ShadCN registry or `apps/web/src/components/ui/`.
 
 ## 2. `base-lyra` / `@base-ui/react` Discipline
@@ -19,6 +19,7 @@ All UI in `apps/web/src/routes/` and `apps/web/src/components/` must be built wi
 - Use Base UI's **`render` prop** for polymorphic composition. Never use Radix's `asChild` prop.
 - Respect **`rtl: false`** as configured in `apps/web/components.json`.
 - Use **`lucide-react`** icons (`iconLibrary: "lucide"`).
+- **Forms & detail panels use responsive Base UI `Drawer` (no Vaul)**: Use `FormDrawer` (`@/components/form-drawer`) built on official shadcn/ui Base UI `Drawer` (`@base-ui/react/drawer`, `apps/web/src/components/ui/drawer.tsx`). On desktop and tablet viewports (`>= 768px`, `useIsMobile() === false`), open from the right (`swipeDirection="right"`, `showSwipeHandle={false}`). On mobile viewports (`< 768px`, `useIsMobile() === true`), open from the bottom with a swipe handle (`swipeDirection="down"`, `showSwipeHandle={true}`). For multi-step forms, use `NestedFormDrawer` (nested `<Drawer>`) opening from the same direction so the parent drawer stays mounted and stacked behind the frontmost drawer. Reserve `Dialog` (`ConfirmDeleteDialog`, `BlockedDeleteDialog`) for alert/confirmation dialogs (`role="alertdialog"`).
 
 ## 3. Core vs. Shell Rule (External Libraries)
 
