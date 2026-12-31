@@ -3,10 +3,11 @@ import { defaultFullNameFromEmail, type MemberDTO } from '@starter/shared/contra
 import { createFileRoute } from '@tanstack/react-router'
 import { PlusIcon, UsersIcon } from 'lucide-react'
 import { RequireRole } from '@/components/auth/access'
+import { FormDrawer, FormDrawerFooter } from '@/components/form-drawer'
 import { PageHeader } from '@/components/layout/page-header'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
-import { ConfirmDeleteDialog, Dialog, FormDialogFooter } from '@/components/ui/dialog'
+import { ConfirmDeleteDialog } from '@/components/ui/dialog'
 import { FormErrorAlert, FormField } from '@/components/ui/field'
 import { Input } from '@/components/ui/input'
 import { PasswordInput } from '@/components/ui/password-input'
@@ -133,16 +134,16 @@ function UsersSettingsPage() {
     isMembersError,
     membersErrorMessage,
     notice,
-    isCreateDialogOpen,
+    isCreateDrawerOpen,
     editingMember,
     removingMember,
     isRemovingMember,
     refetchMembers,
     dismissNotice,
-    showCreateDialog,
-    changeCreateDialogOpen,
-    showEditDialog,
-    changeEditDialogOpen,
+    showCreateDrawer,
+    changeCreateDrawerOpen,
+    showEditDrawer,
+    changeEditDrawerOpen,
     showRemoveDialog,
     changeRemoveDialogOpen,
     completeCreateMember,
@@ -192,7 +193,7 @@ function UsersSettingsPage() {
               const memberActions = isSelf ? null : (
                 <RowActionButtons
                   itemName={displayName}
-                  onEdit={() => showEditDialog(member)}
+                  onEdit={() => showEditDrawer(member)}
                   onDelete={isLastOwner ? undefined : () => showRemoveDialog(member)}
                 />
               )
@@ -237,7 +238,7 @@ function UsersSettingsPage() {
     <RequireRole role={role} action="users.manage">
       <div className="mx-auto flex max-w-6xl flex-col gap-6">
         <PageHeader title={usersCopy.title}>
-          <Button type="button" disabled={!organizationId} onClick={showCreateDialog}>
+          <Button type="button" disabled={!organizationId} onClick={showCreateDrawer}>
             <PlusIcon className="size-4" aria-hidden="true" />
             {usersCopy.addUser}
           </Button>
@@ -246,18 +247,18 @@ function UsersSettingsPage() {
         {contentView}
       </div>
 
-      <CreateMemberDialog
-        open={isCreateDialogOpen}
+      <CreateMemberDrawer
+        open={isCreateDrawerOpen}
         organizationId={organizationId}
-        onOpenChange={changeCreateDialogOpen}
+        onOpenChange={changeCreateDrawerOpen}
         onSaved={completeCreateMember}
       />
-      <EditMemberDialog
+      <EditMemberDrawer
         key={editingMember?.id ?? 'edit-closed'}
         organizationId={organizationId}
         member={editingMember}
         isLastOwner={editingIsLastOwner}
-        onOpenChange={changeEditDialogOpen}
+        onOpenChange={changeEditDrawerOpen}
         onSaved={completeEditMember}
       />
       <ConfirmDeleteDialog
@@ -276,7 +277,7 @@ function UsersSettingsPage() {
   )
 }
 
-function CreateMemberDialog({
+function CreateMemberDrawer({
   open,
   organizationId,
   onOpenChange,
@@ -296,7 +297,7 @@ function CreateMemberDialog({
     errors,
     isPending,
     togglePasswordVisibility,
-    changeDialogOpen,
+    changeDrawerOpen,
     submitCreateMember,
     updateFullName,
     updateEmail,
@@ -309,21 +310,21 @@ function CreateMemberDialog({
   })
 
   const fullNamePlaceholder = defaultFullNameFromEmail(email) || usersCopy.autoNamePlaceholder
-  const dialogFooter = (
-    <FormDialogFooter
+  const drawerFooter = (
+    <FormDrawerFooter
       formId="add-member-form"
       submitLabel={usersCopy.saveLabel}
       loading={isPending}
-      onCancel={() => changeDialogOpen(false)}
+      onCancel={() => changeDrawerOpen(false)}
     />
   )
 
   return (
-    <Dialog
+    <FormDrawer
       open={open}
       title={usersCopy.addUser}
-      footer={dialogFooter}
-      onOpenChange={changeDialogOpen}
+      footer={drawerFooter}
+      onOpenChange={changeDrawerOpen}
     >
       <form
         id="add-member-form"
@@ -390,11 +391,11 @@ function CreateMemberDialog({
           />
         </FormField>
       </form>
-    </Dialog>
+    </FormDrawer>
   )
 }
 
-function EditMemberDialog({
+function EditMemberDrawer({
   organizationId,
   member,
   isLastOwner,
@@ -416,7 +417,7 @@ function EditMemberDialog({
     errors,
     isPending,
     togglePasswordVisibility,
-    changeDialogOpen,
+    changeDrawerOpen,
     submitEditMember,
     updateFullName,
     updateEmail,
@@ -429,12 +430,12 @@ function EditMemberDialog({
     onSaved,
   })
 
-  const dialogTitle = member
+  const drawerTitle = member
     ? `${usersCopy.editTitlePrefix} ${member.fullName?.trim() || member.email}`
     : usersCopy.editFallbackTitle
   const roleHelperText = isLastOwner ? usersCopy.lastOwnerHelper : undefined
-  const dialogFooter = (
-    <FormDialogFooter
+  const drawerFooter = (
+    <FormDrawerFooter
       formId="edit-member-form"
       submitLabel={usersCopy.saveLabel}
       loading={isPending}
@@ -443,11 +444,11 @@ function EditMemberDialog({
   )
 
   return (
-    <Dialog
+    <FormDrawer
       open={member !== null}
-      title={dialogTitle}
-      footer={dialogFooter}
-      onOpenChange={changeDialogOpen}
+      title={drawerTitle}
+      footer={drawerFooter}
+      onOpenChange={changeDrawerOpen}
     >
       <form
         id="edit-member-form"
@@ -518,6 +519,6 @@ function EditMemberDialog({
           />
         </FormField>
       </form>
-    </Dialog>
+    </FormDrawer>
   )
 }

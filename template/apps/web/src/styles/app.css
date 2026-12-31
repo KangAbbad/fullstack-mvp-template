@@ -164,6 +164,7 @@
   body {
     @apply bg-background text-foreground antialiased;
     font-family: var(--font-sans);
+    position: relative;
   }
 
   select {
@@ -218,6 +219,17 @@
   }
 
   [data-slot='dialog-content']::-webkit-scrollbar {
+    display: none;
+  }
+
+  [data-slot='drawer-content'],
+  [data-slot='drawer-body'] {
+    scrollbar-width: none;
+    -ms-overflow-style: none;
+  }
+
+  [data-slot='drawer-content']::-webkit-scrollbar,
+  [data-slot='drawer-body']::-webkit-scrollbar {
     display: none;
   }
 }

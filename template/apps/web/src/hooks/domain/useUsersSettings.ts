@@ -42,7 +42,7 @@ function mapMemberApiError(error: unknown, fallback: string): MemberFormErrors {
   return { form: message }
 }
 
-/** Manages organization member list state, dialogs, and removal for `/settings/users`. */
+/** Manages organization member list state, drawers, and removal dialog for `/settings/users`. */
 export function useUsersSettings() {
   const { role, me } = useAppProfile()
   const organizationId = me.activeOrganizationId
@@ -57,7 +57,7 @@ export function useUsersSettings() {
   const { mutateAsync: deleteMember } = useDeleteMember()
 
   const [notice, setNotice] = useState<MemberNoticeState | null>(null)
-  const [isCreateDialogOpen, setIsCreateDialogOpen] = useState(false)
+  const [isCreateDrawerOpen, setIsCreateDrawerOpen] = useState(false)
   const [editingMember, setEditingMember] = useState<MemberDTO | null>(null)
   const [removingMember, setRemovingMember] = useState<MemberDTO | null>(null)
   const [isRemovingMember, setIsRemovingMember] = useState(false)
@@ -70,27 +70,27 @@ export function useUsersSettings() {
       ? membersError.message
       : 'Daftar pengguna gagal dimuat.'
 
-  function showCreateDialog() {
-    setIsCreateDialogOpen(true)
+  function showCreateDrawer() {
+    setIsCreateDrawerOpen(true)
   }
 
-  function hideCreateDialog() {
-    setIsCreateDialogOpen(false)
+  function hideCreateDrawer() {
+    setIsCreateDrawerOpen(false)
   }
 
-  function changeCreateDialogOpen(nextOpen: boolean) {
-    setIsCreateDialogOpen(nextOpen)
+  function changeCreateDrawerOpen(nextOpen: boolean) {
+    setIsCreateDrawerOpen(nextOpen)
   }
 
-  function showEditDialog(member: MemberDTO) {
+  function showEditDrawer(member: MemberDTO) {
     setEditingMember(member)
   }
 
-  function hideEditDialog() {
+  function hideEditDrawer() {
     setEditingMember(null)
   }
 
-  function changeEditDialogOpen(nextOpen: boolean) {
+  function changeEditDrawerOpen(nextOpen: boolean) {
     if (!nextOpen) setEditingMember(null)
   }
 
@@ -104,7 +104,7 @@ export function useUsersSettings() {
 
   function completeCreateMember(text: string) {
     setNotice({ tone: 'ok', text })
-    setIsCreateDialogOpen(false)
+    setIsCreateDrawerOpen(false)
   }
 
   function completeEditMember(text: string) {
@@ -138,18 +138,18 @@ export function useUsersSettings() {
     isMembersError,
     membersErrorMessage,
     notice,
-    isCreateDialogOpen,
+    isCreateDrawerOpen,
     editingMember,
     removingMember,
     isRemovingMember,
     refetchMembers,
     dismissNotice: () => setNotice(null),
-    showCreateDialog,
-    hideCreateDialog,
-    changeCreateDialogOpen,
-    showEditDialog,
-    hideEditDialog,
-    changeEditDialogOpen,
+    showCreateDrawer,
+    hideCreateDrawer,
+    changeCreateDrawerOpen,
+    showEditDrawer,
+    hideEditDrawer,
+    changeEditDrawerOpen,
     showRemoveDialog,
     changeRemoveDialogOpen,
     completeCreateMember,
@@ -158,7 +158,7 @@ export function useUsersSettings() {
   }
 }
 
-/** Manages form state, validation, and creation for the add-member dialog. */
+/** Manages form state, validation, and creation for the add-member drawer. */
 export function useCreateMemberForm({
   organizationId,
   onOpenChange,
@@ -177,7 +177,7 @@ export function useCreateMemberForm({
   const [errors, setErrors] = useState<MemberFormErrors>({})
   const [isPending, setIsPending] = useState(false)
 
-  function changeDialogOpen(nextOpen: boolean) {
+  function changeDrawerOpen(nextOpen: boolean) {
     if (!nextOpen) {
       setIsPasswordVisible(false)
       setErrors({})
@@ -222,7 +222,7 @@ export function useCreateMemberForm({
     errors,
     isPending,
     togglePasswordVisibility: () => setIsPasswordVisible((prev) => !prev),
-    changeDialogOpen,
+    changeDrawerOpen,
     submitCreateMember,
     updateFullName: (value: string) => {
       setFullName(value)
@@ -243,7 +243,7 @@ export function useCreateMemberForm({
   }
 }
 
-/** Manages form state, validation, and updates for the edit-member dialog. */
+/** Manages form state, validation, and updates for the edit-member drawer. */
 export function useEditMemberForm({
   organizationId,
   member,
@@ -264,7 +264,7 @@ export function useEditMemberForm({
   const [errors, setErrors] = useState<MemberEditErrors>({})
   const [isPending, setIsPending] = useState(false)
 
-  function changeDialogOpen(nextOpen: boolean) {
+  function changeDrawerOpen(nextOpen: boolean) {
     if (!isPending) onOpenChange(nextOpen)
   }
 
@@ -303,7 +303,7 @@ export function useEditMemberForm({
     errors,
     isPending,
     togglePasswordVisibility: () => setIsPasswordVisible((prev) => !prev),
-    changeDialogOpen,
+    changeDrawerOpen,
     submitEditMember,
     updateFullName: (value: string) => {
       setFullName(value)
