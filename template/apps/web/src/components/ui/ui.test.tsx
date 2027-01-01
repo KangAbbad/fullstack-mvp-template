@@ -403,6 +403,9 @@ describe('UI Design System components', () => {
     expect(ringlessHtml).toContain('data-layout="default"')
     expect(ringlessHtml).toContain('aria-label="Tutup dialog"')
 
+    expect(footerDialogHtml).toContain('data-layout="default"')
+    expect(footerDialogHtml).toContain('data-slot="dialog-icon-ring"')
+    expect(footerDialogHtml).toContain('data-slot="dialog-signal-pattern"')
     expect(footerDialogHtml).not.toContain('aria-label="Tutup dialog"')
     expect(footerDialogHtml).toContain('Tutup')
 
