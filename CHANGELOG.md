@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.1.40-beta.2](https://github.com/KangAbbad/fullstack-mvp-template/compare/v0.1.39-beta.2...v0.1.40-beta.2) (2027-01-01)
+
+
+### Features
+
+* **web:** add shadcn base-lyra Switch component for data toggles ([#82](https://github.com/KangAbbad/fullstack-mvp-template/issues/82)) ([795504c](https://github.com/KangAbbad/fullstack-mvp-template/commit/795504cf8aa4ac18ead8eb196468344e0ff002a4)), refs [#81](https://github.com/KangAbbad/fullstack-mvp-template/issues/81)
+
+
+### Bug Fixes
+
+* **web:** use destructive track color for invalid checked Switch ([#84](https://github.com/KangAbbad/fullstack-mvp-template/issues/84)) ([aeff42c](https://github.com/KangAbbad/fullstack-mvp-template/commit/aeff42c6efb191868ab3997c1e74885fc411b862)), refs [#83](https://github.com/KangAbbad/fullstack-mvp-template/issues/83)
+
 ## [0.1.39-beta.2](https://github.com/KangAbbad/fullstack-mvp-template/compare/v0.1.38-beta.2...v0.1.39-beta.2) (2027-01-01)
 
 
