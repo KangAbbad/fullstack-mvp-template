@@ -228,6 +228,7 @@ function NavUser({ me, role }: { me: MeResponseDTO; role: RoleDTO | null }) {
           <PopoverContent
             align="end"
             side={isMobile ? 'top' : state === 'collapsed' ? 'right' : 'top'}
+            sideOffset={isMobile ? 6 : state === 'collapsed' ? 18 : 6}
             className="w-60 p-2"
           >
             <PopoverHeader className="px-2 py-1.5">
