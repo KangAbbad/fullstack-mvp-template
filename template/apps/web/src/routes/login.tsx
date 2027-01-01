@@ -11,6 +11,7 @@ import { PasswordInput } from '@/components/ui/password-input'
 import { fetchOauthGoogleEnabled, restoreSession, signIn } from '@/lib/auth-client'
 import { isFieldInvalid } from '@/lib/form'
 import {
+  appLocale,
   authUi,
   loginCallbackErrorMessage,
   loginCopy,
@@ -20,6 +21,7 @@ import {
 } from '@/lib/login'
 import { meQueryOptions } from '@/lib/me'
 import { safeInternalPath } from '@/lib/session'
+import { toast } from '@/stores/toast'
 
 type LoginSearch = {
   redirect?: string
@@ -88,10 +90,13 @@ function LoginPage() {
       try {
         const result = await signIn(value.email.trim(), value.password)
         queryClient.setQueryData(meQueryOptions().queryKey, result.me)
+        toast.success(appLocale === 'en' ? 'Signed in successfully.' : 'Berhasil masuk.')
         await router.invalidate()
         await navigate({ href: safeInternalPath(search.redirect) ?? '/' })
       } catch (error) {
-        setFormError(error instanceof Error ? error.message : loginCopy.unknown)
+        const message = error instanceof Error ? error.message : loginCopy.unknown
+        setFormError(message)
+        toast.error(message)
       }
     },
   })

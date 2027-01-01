@@ -14,6 +14,7 @@ import { updateAuthEmail, updateAuthPassword } from '@/lib/auth-client'
 import { meQueryOptions } from '@/lib/me'
 import { useAppProfile } from '@/lib/use-app-profile'
 import { profileStore } from '@/stores/profile'
+import { toast } from '@/stores/toast'
 
 export type ProfileNoticeState = {
   tone: StatusNoticeTone
@@ -115,11 +116,21 @@ export function useProfileSettings() {
                 text: 'Detail akun berhasil diperbarui.',
               },
         )
+        if (requiresConfirmation) {
+          toast.success('Detail akun disimpan.', {
+            description:
+              'Tautan konfirmasi telah dikirim ke email baru Anda. Buka tautan tersebut untuk menyelesaikan perubahan email.',
+          })
+        } else {
+          toast.success('Detail akun berhasil diperbarui.')
+        }
       } catch (error) {
+        const message = resolveErrorMessage(error, 'Gagal menyimpan detail akun.')
         setAccountNotice({
           tone: 'error',
-          text: resolveErrorMessage(error, 'Gagal menyimpan detail akun.'),
+          text: message,
         })
+        toast.error(message)
       }
     },
   })
@@ -137,11 +148,14 @@ export function useProfileSettings() {
           tone: 'ok',
           text: 'Kata sandi berhasil diperbarui.',
         })
+        toast.success('Kata sandi berhasil diperbarui.')
       } catch (error) {
+        const message = resolveErrorMessage(error, 'Gagal memperbarui kata sandi.')
         setPasswordNotice({
           tone: 'error',
-          text: resolveErrorMessage(error, 'Gagal memperbarui kata sandi.'),
+          text: message,
         })
+        toast.error(message)
       }
     },
   })
@@ -176,20 +190,25 @@ export function useProfileSettings() {
     try {
       const updatedMe = await submitProfileUpdate({ avatarPreset: preset })
       syncProfileState(updatedMe)
+      const presetMessage = updatedMe.user.hasCustomAvatar
+        ? 'Logo preset cadangan diperbarui.'
+        : 'Logo preset berhasil diperbarui.'
+      const presetDetail = updatedMe.user.hasCustomAvatar
+        ? 'Hapus foto custom jika Anda ingin menampilkan logo preset ini.'
+        : undefined
       setAvatarNotice({
         tone: 'ok',
-        text: updatedMe.user.hasCustomAvatar
-          ? 'Logo preset cadangan diperbarui.'
-          : 'Logo preset berhasil diperbarui.',
-        detail: updatedMe.user.hasCustomAvatar
-          ? 'Hapus foto custom jika Anda ingin menampilkan logo preset ini.'
-          : undefined,
+        text: presetMessage,
+        detail: presetDetail,
       })
+      toast.success(presetMessage, presetDetail ? { description: presetDetail } : undefined)
     } catch (error) {
+      const message = resolveErrorMessage(error, 'Gagal memperbarui logo preset.')
       setAvatarNotice({
         tone: 'error',
-        text: resolveErrorMessage(error, 'Gagal memperbarui logo preset.'),
+        text: message,
       })
+      toast.error(message)
     } finally {
       setPendingPreset(null)
     }
@@ -209,11 +228,14 @@ export function useProfileSettings() {
         tone: 'ok',
         text: 'Foto profil berhasil diunggah.',
       })
+      toast.success('Foto profil berhasil diunggah.')
     } catch (error) {
+      const message = resolveErrorMessage(error, 'Gagal mengunggah foto profil.')
       setAvatarNotice({
         tone: 'error',
-        text: resolveErrorMessage(error, 'Gagal mengunggah foto profil.'),
+        text: message,
       })
+      toast.error(message)
     } finally {
       setIsUploadingAvatar(false)
     }
@@ -231,11 +253,16 @@ export function useProfileSettings() {
         text: 'Foto custom dihapus.',
         detail: 'Avatar profil kembali menggunakan logo preset.',
       })
+      toast.success('Foto custom dihapus.', {
+        description: 'Avatar profil kembali menggunakan logo preset.',
+      })
     } catch (error) {
+      const message = resolveErrorMessage(error, 'Gagal menghapus foto custom.')
       setAvatarNotice({
         tone: 'error',
-        text: resolveErrorMessage(error, 'Gagal menghapus foto custom.'),
+        text: message,
       })
+      toast.error(message)
     } finally {
       setIsDeletingAvatar(false)
     }

@@ -9,6 +9,7 @@ import { PasswordInput } from '@/components/ui/password-input'
 import { signOut, updatePassword } from '@/lib/auth-client'
 import { isFieldInvalid } from '@/lib/form'
 import { authFlowCopy, authUi, LoginError, resetPasswordSchema } from '@/lib/login'
+import { toast } from '@/stores/toast'
 
 export const Route = createFileRoute('/reset-password')({
   ssr: false,
@@ -37,13 +38,15 @@ function ResetPasswordPage() {
         await updatePassword(value.password)
         await signOut()
         setDone(true)
+        toast.success(authFlowCopy.resetSuccess)
       } catch (error) {
         const kind = error instanceof LoginError ? error.kind : 'unknown'
-        setFormError(
+        const message =
           kind === 'network' || kind === 'config' || kind === 'rateLimit'
             ? (error as Error).message
-            : authFlowCopy.resetInvalid,
-        )
+            : authFlowCopy.resetInvalid
+        setFormError(message)
+        toast.error(message)
       }
     },
   })

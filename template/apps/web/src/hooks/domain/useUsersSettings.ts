@@ -16,6 +16,7 @@ import {
 } from '@/lib/members'
 import { useAppProfile } from '@/lib/use-app-profile'
 import { ApiClientRequestError } from '@/services/http'
+import { toast } from '@/stores/toast'
 
 export type MemberNoticeState = {
   tone: StatusNoticeTone
@@ -130,11 +131,13 @@ export function useUsersSettings() {
 
   function completeCreateMember(text: string) {
     setNotice({ tone: 'ok', text })
+    toast.success(text)
     setIsCreateDrawerOpen(false)
   }
 
   function completeEditMember(text: string) {
     setNotice({ tone: 'ok', text })
+    toast.success(text)
     setEditingMember(null)
   }
 
@@ -144,10 +147,13 @@ export function useUsersSettings() {
     try {
       await deleteMember({ membershipId: removingMember.id, organizationId })
       setNotice({ tone: 'ok', text: 'Pengguna dihapus' })
+      toast.success('Pengguna dihapus')
       setRemovingMember(null)
     } catch (error) {
+      const errorNotice = buildErrorNotice(error, 'Pengguna gagal dihapus')
       setRemovingMember(null)
-      setNotice(buildErrorNotice(error, 'Pengguna gagal dihapus'))
+      setNotice(errorNotice)
+      toast.error(errorNotice.text)
     } finally {
       setIsRemovingMember(false)
     }
@@ -219,7 +225,11 @@ export function useCreateMemberForm({
         setIsPasswordVisible(false)
         onSaved('Pengguna ditambahkan')
       } catch (error) {
-        setApiErrors(mapMemberApiError(error, 'Pengguna gagal ditambahkan'))
+        const mapped = mapMemberApiError(error, 'Pengguna gagal ditambahkan')
+        setApiErrors(mapped)
+        toast.error(
+          error instanceof ApiClientRequestError ? error.message : 'Pengguna gagal ditambahkan',
+        )
       }
     },
   })
@@ -296,7 +306,11 @@ export function useEditMemberForm({
         })
         onSaved('Data pengguna diperbarui')
       } catch (error) {
-        setApiErrors(mapMemberApiError(error, 'Data pengguna gagal diperbarui'))
+        const mapped = mapMemberApiError(error, 'Data pengguna gagal diperbarui')
+        setApiErrors(mapped)
+        toast.error(
+          error instanceof ApiClientRequestError ? error.message : 'Data pengguna gagal diperbarui',
+        )
       }
     },
   })

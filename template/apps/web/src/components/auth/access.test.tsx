@@ -43,7 +43,7 @@ import { activeRole } from '@/lib/access'
 import { appLocale } from '@/lib/login'
 import { profileStore } from '@/stores/profile'
 import { sessionStore } from '@/stores/session'
-import { toastStore } from '@/stores/toast'
+import { toastManager } from '@/stores/toast'
 
 const userId = '10000000-0000-4000-8000-000000000010'
 const orgId = '10000000-0000-4000-8000-000000000011'
@@ -88,7 +88,7 @@ const viewerMe: MeResponseDTO = {
 afterEach(() => {
   profileStore.current.set(null)
   sessionStore.current.set(null)
-  toastStore.items.set([])
+  toastManager.close()
   vi.unstubAllGlobals()
   vi.restoreAllMocks()
   vi.clearAllMocks()
@@ -194,6 +194,7 @@ describe('submitOrganizationCreation', () => {
       defaultOptions: { queries: { retry: false } },
     })
     const fetchSpy = vi.spyOn(globalThis, 'fetch')
+    const toastAddSpy = vi.spyOn(toastManager, 'add')
     const idMessages = getMessages('id')
 
     const emptyResult = await submitOrganizationCreation({
@@ -217,7 +218,7 @@ describe('submitOrganizationCreation', () => {
     })
 
     expect(fetchSpy).not.toHaveBeenCalled()
-    expect(toastStore.items.get()).toHaveLength(0)
+    expect(toastAddSpy).not.toHaveBeenCalled()
   })
 
   it('creates organization, refreshes [me], updates profileStore to owner, and shows success toast', async () => {
@@ -252,6 +253,7 @@ describe('submitOrganizationCreation', () => {
         }),
       )
 
+    const toastAddSpy = vi.spyOn(toastManager, 'add')
     const result = await submitOrganizationCreation({
       rawName: '  Studio Nusantara  ',
       queryClient,
@@ -269,16 +271,20 @@ describe('submitOrganizationCreation', () => {
     expect(updatedProfile?.access).toBe('allow')
     expect(activeRole(updatedProfile?.me)).toBe('owner')
 
-    const toasts = toastStore.items.get()
-    expect(toasts).toHaveLength(1)
-    expect(toasts[0]?.variant).toBe('success')
-    expect(toasts[0]?.message).toBe(getMessages('id').onboarding.successToast)
+    expect(toastAddSpy).toHaveBeenCalledTimes(1)
+    expect(toastAddSpy).toHaveBeenCalledWith(
+      expect.objectContaining({
+        type: 'success',
+        title: getMessages('id').onboarding.successToast,
+      }),
+    )
   })
 
-  it('returns formError when organization creation API fails', async () => {
+  it('returns formError and shows error toast when organization creation API fails', async () => {
     const queryClient = new QueryClient({
       defaultOptions: { queries: { retry: false } },
     })
+    const toastAddSpy = vi.spyOn(toastManager, 'add')
 
     vi.spyOn(globalThis, 'fetch').mockResolvedValueOnce(
       new Response(
@@ -302,7 +308,14 @@ describe('submitOrganizationCreation', () => {
       ok: false,
       formError: 'Gagal menyimpan organisasi.',
     })
-    expect(toastStore.items.get()).toHaveLength(0)
+    expect(toastAddSpy).toHaveBeenCalledTimes(1)
+    expect(toastAddSpy).toHaveBeenCalledWith(
+      expect.objectContaining({
+        type: 'error',
+        title: 'Gagal menyimpan organisasi.',
+        priority: 'high',
+      }),
+    )
   })
 })
 
