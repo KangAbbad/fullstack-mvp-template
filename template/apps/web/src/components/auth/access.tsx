@@ -1,16 +1,18 @@
 import type { MeResponseDTO, RoleDTO } from '@starter/shared/auth'
 import { CreateOrganizationInputSchema } from '@starter/shared/contracts'
 import { getMessages, type AppLocale } from '@starter/shared/i18n'
+import { useForm, useStore } from '@tanstack/react-form'
 import { useQueryClient, type QueryClient } from '@tanstack/react-query'
 import { Link, useNavigate } from '@tanstack/react-router'
 import { Building2Icon, ShieldAlertIcon } from 'lucide-react'
-import { useId, useState, type FormEvent, type ReactNode } from 'react'
+import { useId, useState, type ReactNode } from 'react'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
-import { FormErrorAlert, FormField } from '@/components/ui/field'
+import { Field, FieldError, FieldGroup, FieldLabel, FormErrorAlert } from '@/components/ui/field'
 import { Input } from '@/components/ui/input'
 import { activeRole, can, routeAccess, type AppAction } from '@/lib/access'
 import { signOut } from '@/lib/auth-client'
+import { isFieldInvalid } from '@/lib/form'
 import { appLocale } from '@/lib/login'
 import { SessionExpiredError, clearCachedMeSnapshot, meQueryOptions } from '@/lib/me'
 import { createOrganizationAndRefresh } from '@/lib/organizations'
@@ -168,15 +170,11 @@ export function OrganizationOnboarding({
   const messages = getMessages(appLocale)
   const copy = messages.onboarding
 
-  const [orgName, setOrgName] = useState('')
   const [fieldError, setFieldError] = useState<string | undefined>(undefined)
   const [formError, setFormError] = useState<string | null>(null)
   const [reloadError, setReloadError] = useState<string | null>(null)
-  const [isSubmitting, setIsSubmitting] = useState(false)
   const [isReloading, setIsReloading] = useState(false)
   const [isSigningOut, setIsSigningOut] = useState(false)
-
-  const isBusy = isSubmitting || isReloading || isSigningOut
 
   async function handleExpiredSession() {
     try {
@@ -192,18 +190,22 @@ export function OrganizationOnboarding({
     }
   }
 
-  async function handleCreateOrganization(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault()
-    if (isBusy) return
+  const form = useForm({
+    defaultValues: {
+      name: '',
+    },
+    validators: {
+      onSubmit: CreateOrganizationInputSchema,
+    },
+    onSubmit: async ({ value }) => {
+      if (isReloading || isSigningOut) return
 
-    setFieldError(undefined)
-    setFormError(null)
-    setReloadError(null)
-    setIsSubmitting(true)
+      setFieldError(undefined)
+      setFormError(null)
+      setReloadError(null)
 
-    try {
       const result = await submitOrganizationCreation({
-        rawName: orgName,
+        rawName: value.name,
         queryClient,
         pathname: '/',
       })
@@ -217,10 +219,11 @@ export function OrganizationOnboarding({
       }
       if (result.fieldError) setFieldError(result.fieldError)
       if (result.formError) setFormError(result.formError)
-    } finally {
-      setIsSubmitting(false)
-    }
-  }
+    },
+  })
+
+  const isSubmitting = useStore(form.store, (state) => state.isSubmitting)
+  const isBusy = isSubmitting || isReloading || isSigningOut
 
   async function handleReloadAccess() {
     if (isBusy) return
@@ -282,30 +285,66 @@ export function OrganizationOnboarding({
             <CardDescription>{copy.ownerDescription}</CardDescription>
           </CardHeader>
           <CardContent>
-            <form noValidate className="flex flex-col gap-4" onSubmit={handleCreateOrganization}>
+            <form
+              noValidate
+              className="flex flex-col gap-4"
+              onSubmit={(event) => {
+                event.preventDefault()
+                event.stopPropagation()
+                if (isBusy) return
+                setFieldError(undefined)
+                setFormError(null)
+                setReloadError(null)
+                void form.handleSubmit()
+              }}
+            >
               <FormErrorAlert message={formError} />
-              <FormField
-                label={copy.orgNameLabel}
-                htmlFor={orgNameInputId}
-                required
-                error={fieldError}
-              >
-                <Input
-                  id={orgNameInputId}
-                  name="organizationName"
-                  type="text"
-                  value={orgName}
-                  placeholder={copy.orgNamePlaceholder}
-                  autoComplete="organization"
-                  required
-                  disabled={isBusy}
-                  onChange={(event) => {
-                    setOrgName(event.target.value)
-                    if (fieldError) setFieldError(undefined)
-                    if (formError) setFormError(null)
+              <FieldGroup>
+                <form.Field name="name">
+                  {(field) => {
+                    const schemaInvalid = isFieldInvalid(field.state.meta)
+                    const isInvalid = Boolean(fieldError) || schemaInvalid
+                    const parsed = schemaInvalid
+                      ? validateOrganizationName(field.state.value, appLocale)
+                      : null
+                    const localizedError = parsed && !parsed.success ? parsed.error : undefined
+                    const fieldErrors = fieldError
+                      ? [fieldError]
+                      : localizedError
+                        ? [localizedError]
+                        : field.state.meta.errors
+
+                    return (
+                      <Field data-invalid={isInvalid}>
+                        <FieldLabel htmlFor={orgNameInputId} required>
+                          {copy.orgNameLabel}
+                        </FieldLabel>
+                        <Input
+                          id={orgNameInputId}
+                          name="organizationName"
+                          type="text"
+                          value={field.state.value}
+                          placeholder={copy.orgNamePlaceholder}
+                          autoComplete="organization"
+                          required
+                          aria-invalid={isInvalid}
+                          aria-describedby={isInvalid ? `${orgNameInputId}-error` : undefined}
+                          disabled={isBusy}
+                          onBlur={field.handleBlur}
+                          onChange={(event) => {
+                            field.handleChange(event.target.value)
+                            if (fieldError) setFieldError(undefined)
+                            if (formError) setFormError(null)
+                          }}
+                        />
+                        {isInvalid ? (
+                          <FieldError id={`${orgNameInputId}-error`} errors={fieldErrors} />
+                        ) : null}
+                      </Field>
+                    )
                   }}
-                />
-              </FormField>
+                </form.Field>
+              </FieldGroup>
               <div className="flex items-center justify-end">
                 <Button
                   type="submit"

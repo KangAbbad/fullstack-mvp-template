@@ -1,11 +1,13 @@
 import type { RoleDTO } from '@starter/shared/auth'
 import type { MemberDTO } from '@starter/shared/contracts'
-import { useState, type FormEvent } from 'react'
+import { useForm, useStore } from '@tanstack/react-form'
+import { useEffect, useState } from 'react'
 import type { StatusNoticeTone } from '@/components/ui/states'
 import { useCreateMember } from '@/hooks/api/useCreateMember'
 import { useDeleteMember } from '@/hooks/api/useDeleteMember'
 import { useMemberList } from '@/hooks/api/useMemberList'
 import { useUpdateMember } from '@/hooks/api/useUpdateMember'
+import { getFieldErrorMessages } from '@/lib/form'
 import {
   validateMemberCreate,
   validateMemberUpdate,
@@ -21,6 +23,21 @@ export type MemberNoticeState = {
 }
 
 export type MemberFormErrors = MemberCreateErrors & MemberEditErrors
+
+export type MemberFormFieldName = 'fullName' | 'email' | 'password' | 'role'
+
+function toFormValidationError(errors: MemberFormErrors) {
+  const fields: Partial<Record<MemberFormFieldName, string>> = {}
+  if (errors.fullName) fields.fullName = errors.fullName
+  if (errors.email) fields.email = errors.email
+  if (errors.password) fields.password = errors.password
+  if (errors.role) fields.role = errors.role
+  return { form: errors.form, fields }
+}
+
+function firstFormLevelError(errors: ReadonlyArray<unknown>): string | undefined {
+  return getFieldErrorMessages(errors)[0]
+}
 
 function buildErrorNotice(error: unknown, fallback: string): MemberNoticeState {
   return {
@@ -40,6 +57,15 @@ function mapMemberApiError(error: unknown, fallback: string): MemberFormErrors {
   if (lower.includes('nama')) return { fullName: message }
   if (lower.includes('peran') || lower.includes('role')) return { role: message }
   return { form: message }
+}
+
+function buildEditDefaults(member: MemberDTO | null) {
+  return {
+    fullName: member?.fullName ?? '',
+    email: member?.email ?? '',
+    password: '',
+    role: (member?.role ?? 'viewer') as RoleDTO,
+  }
 }
 
 /** Manages organization member list state, drawers, and removal dialog for `/settings/users`. */
@@ -169,77 +195,59 @@ export function useCreateMemberForm({
   onSaved: (text: string) => void
 }) {
   const { mutateAsync: createMember } = useCreateMember()
-  const [fullName, setFullName] = useState('')
-  const [email, setEmail] = useState('')
-  const [password, setPassword] = useState('')
   const [isPasswordVisible, setIsPasswordVisible] = useState(false)
-  const [roleValue, setRoleValue] = useState<RoleDTO>('viewer')
-  const [errors, setErrors] = useState<MemberFormErrors>({})
-  const [isPending, setIsPending] = useState(false)
+  const [apiErrors, setApiErrors] = useState<MemberFormErrors>({})
+
+  const form = useForm({
+    defaultValues: { fullName: '', email: '', password: '', role: 'viewer' as RoleDTO },
+    validators: {
+      onSubmit: ({ value }) => {
+        const parsed = validateMemberCreate(value)
+        return parsed.ok ? undefined : toFormValidationError(parsed.errors)
+      },
+    },
+    onSubmit: async ({ value, formApi }) => {
+      const parsed = validateMemberCreate(value)
+      if (!parsed.ok) return
+      setApiErrors({})
+      try {
+        await createMember({
+          params: { organizationId },
+          body: parsed.value,
+        })
+        formApi.reset()
+        setIsPasswordVisible(false)
+        onSaved('Pengguna ditambahkan')
+      } catch (error) {
+        setApiErrors(mapMemberApiError(error, 'Pengguna gagal ditambahkan'))
+      }
+    },
+  })
+
+  const isPending = useStore(form.store, (state) => state.isSubmitting)
+  const validationFormError = useStore(form.store, (state) => firstFormLevelError(state.errors))
 
   function changeDrawerOpen(nextOpen: boolean) {
     if (!nextOpen) {
+      form.reset()
       setIsPasswordVisible(false)
-      setErrors({})
+      setApiErrors({})
     }
     onOpenChange(nextOpen)
   }
 
-  async function submitCreateMember(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault()
-    const parsed = validateMemberCreate({ fullName, email, password, role: roleValue })
-    if (!parsed.ok) {
-      setErrors(parsed.errors)
-      return
-    }
-    setIsPending(true)
-    setErrors({})
-    try {
-      await createMember({
-        params: { organizationId },
-        body: parsed.value,
-      })
-      setFullName('')
-      setEmail('')
-      setPassword('')
-      setIsPasswordVisible(false)
-      setRoleValue('viewer')
-      setErrors({})
-      onSaved('Pengguna ditambahkan')
-    } catch (error) {
-      setErrors(mapMemberApiError(error, 'Pengguna gagal ditambahkan'))
-    } finally {
-      setIsPending(false)
-    }
-  }
-
   return {
-    fullName,
-    email,
-    password,
+    form,
     isPasswordVisible,
-    roleValue,
-    errors,
+    apiErrors,
+    formError: apiErrors.form ?? validationFormError,
     isPending,
     togglePasswordVisibility: () => setIsPasswordVisible((prev) => !prev),
     changeDrawerOpen,
-    submitCreateMember,
-    updateFullName: (value: string) => {
-      setFullName(value)
-      setErrors((prev) => ({ ...prev, fullName: undefined, form: undefined }))
-    },
-    updateEmail: (value: string) => {
-      setEmail(value)
-      setErrors((prev) => ({ ...prev, email: undefined, form: undefined }))
-    },
-    updatePassword: (value: string) => {
-      setPassword(value)
-      setErrors((prev) => ({ ...prev, password: undefined, form: undefined }))
-    },
-    updateRole: (value: RoleDTO) => {
-      setRoleValue(value)
-      setErrors((prev) => ({ ...prev, role: undefined, form: undefined }))
-    },
+    clearApiError: (name: MemberFormFieldName) =>
+      setApiErrors((prev) =>
+        prev[name] || prev.form ? { ...prev, [name]: undefined, form: undefined } : prev,
+      ),
   }
 }
 
@@ -256,70 +264,65 @@ export function useEditMemberForm({
   onSaved: (text: string) => void
 }) {
   const { mutateAsync: updateMember } = useUpdateMember()
-  const [fullName, setFullName] = useState(member?.fullName ?? '')
-  const [email, setEmail] = useState(member?.email ?? '')
-  const [roleValue, setRoleValue] = useState<RoleDTO>(member?.role ?? 'viewer')
-  const [password, setPassword] = useState('')
   const [isPasswordVisible, setIsPasswordVisible] = useState(false)
-  const [errors, setErrors] = useState<MemberEditErrors>({})
-  const [isPending, setIsPending] = useState(false)
+  const [apiErrors, setApiErrors] = useState<MemberFormErrors>({})
+
+  const form = useForm({
+    defaultValues: buildEditDefaults(member),
+    validators: {
+      onSubmit: ({ value }) => {
+        if (!member) return undefined
+        const parsed = validateMemberUpdate(value, {
+          fullName: member.fullName,
+          email: member.email,
+          role: member.role,
+        })
+        return parsed.ok ? undefined : toFormValidationError(parsed.errors)
+      },
+    },
+    onSubmit: async ({ value }) => {
+      if (!member) return
+      const parsed = validateMemberUpdate(value, {
+        fullName: member.fullName,
+        email: member.email,
+        role: member.role,
+      })
+      if (!parsed.ok) return
+      setApiErrors({})
+      try {
+        await updateMember({
+          params: { membershipId: member.id, organizationId },
+          body: parsed.value,
+        })
+        onSaved('Data pengguna diperbarui')
+      } catch (error) {
+        setApiErrors(mapMemberApiError(error, 'Data pengguna gagal diperbarui'))
+      }
+    },
+  })
+
+  useEffect(() => {
+    form.reset(buildEditDefaults(member))
+  }, [form, member])
+
+  const isPending = useStore(form.store, (state) => state.isSubmitting)
+  const validationFormError = useStore(form.store, (state) => firstFormLevelError(state.errors))
 
   function changeDrawerOpen(nextOpen: boolean) {
     if (!isPending) onOpenChange(nextOpen)
   }
 
-  async function submitEditMember(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault()
-    if (!member) return
-    const parsed = validateMemberUpdate(
-      { fullName, email, password, role: roleValue },
-      { fullName: member.fullName, email: member.email, role: member.role },
-    )
-    if (!parsed.ok) {
-      setErrors(parsed.errors)
-      return
-    }
-    setIsPending(true)
-    setErrors({})
-    try {
-      await updateMember({
-        params: { membershipId: member.id, organizationId },
-        body: parsed.value,
-      })
-      onSaved('Data pengguna diperbarui')
-    } catch (error) {
-      setErrors(mapMemberApiError(error, 'Data pengguna gagal diperbarui'))
-    } finally {
-      setIsPending(false)
-    }
-  }
-
   return {
-    fullName,
-    email,
-    roleValue,
-    password,
+    form,
     isPasswordVisible,
-    errors,
+    apiErrors,
+    formError: apiErrors.form ?? validationFormError,
     isPending,
     togglePasswordVisibility: () => setIsPasswordVisible((prev) => !prev),
     changeDrawerOpen,
-    submitEditMember,
-    updateFullName: (value: string) => {
-      setFullName(value)
-      setErrors((prev) => ({ ...prev, fullName: undefined, form: undefined }))
-    },
-    updateEmail: (value: string) => {
-      setEmail(value)
-      setErrors((prev) => ({ ...prev, email: undefined, form: undefined }))
-    },
-    updateRole: (value: RoleDTO) => {
-      setRoleValue(value)
-      setErrors((prev) => ({ ...prev, role: undefined, form: undefined }))
-    },
-    updatePassword: (value: string) => {
-      setPassword(value)
-      setErrors((prev) => ({ ...prev, password: undefined, form: undefined }))
-    },
+    clearApiError: (name: MemberFormFieldName) =>
+      setApiErrors((prev) =>
+        prev[name] || prev.form ? { ...prev, [name]: undefined, form: undefined } : prev,
+      ),
   }
 }

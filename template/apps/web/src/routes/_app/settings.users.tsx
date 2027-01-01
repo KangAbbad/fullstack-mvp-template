@@ -8,7 +8,14 @@ import { PageHeader } from '@/components/layout/page-header'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import { ConfirmDeleteDialog } from '@/components/ui/dialog'
-import { FormErrorAlert, FormField } from '@/components/ui/field'
+import {
+  Field,
+  FieldDescription,
+  FieldError,
+  FieldGroup,
+  FieldLabel,
+  FormErrorAlert,
+} from '@/components/ui/field'
 import { Input } from '@/components/ui/input'
 import { PasswordInput } from '@/components/ui/password-input'
 import { RowActionButtons } from '@/components/ui/row-actions'
@@ -34,6 +41,7 @@ import {
   useEditMemberForm,
   useUsersSettings,
 } from '@/hooks/domain/useUsersSettings'
+import { isFieldInvalid, type FieldErrorInput } from '@/lib/form'
 import { appLocale } from '@/lib/login'
 
 const usersCopy = {
@@ -120,6 +128,18 @@ const ROLE_LABEL: Record<RoleDTO, string> = {
   owner: 'Owner',
   admin: 'Admin',
   viewer: 'Viewer',
+}
+
+type MemberFieldMeta = {
+  isTouched: boolean
+  isValid: boolean
+  errors: ReadonlyArray<unknown>
+}
+
+/** Merges TanStack Form validation state with an API error mapped to the same field. */
+function resolveMemberFieldState(meta: MemberFieldMeta, apiError: string | undefined) {
+  if (apiError) return { isInvalid: true, errors: [apiError] as ReadonlyArray<FieldErrorInput> }
+  return { isInvalid: isFieldInvalid(meta), errors: meta.errors as ReadonlyArray<FieldErrorInput> }
 }
 
 function UsersSettingsPage() {
@@ -289,34 +309,31 @@ function CreateMemberDrawer({
   onSaved: (text: string) => void
 }) {
   const {
-    fullName,
-    email,
-    password,
+    form,
     isPasswordVisible,
-    roleValue,
-    errors,
+    apiErrors,
+    formError,
     isPending,
     togglePasswordVisibility,
     changeDrawerOpen,
-    submitCreateMember,
-    updateFullName,
-    updateEmail,
-    updatePassword,
-    updateRole,
+    clearApiError,
   } = useCreateMemberForm({
     organizationId,
     onOpenChange,
     onSaved,
   })
 
-  const fullNamePlaceholder = defaultFullNameFromEmail(email) || usersCopy.autoNamePlaceholder
   const drawerFooter = (
-    <FormDrawerFooter
-      formId="add-member-form"
-      submitLabel={usersCopy.saveLabel}
-      loading={isPending}
-      onCancel={() => changeDrawerOpen(false)}
-    />
+    <form.Subscribe selector={(state) => state.isSubmitting}>
+      {(isSubmitting) => (
+        <FormDrawerFooter
+          formId="add-member-form"
+          submitLabel={usersCopy.saveLabel}
+          loading={isSubmitting}
+          onCancel={() => changeDrawerOpen(false)}
+        />
+      )}
+    </form.Subscribe>
   )
 
   return (
@@ -328,68 +345,159 @@ function CreateMemberDrawer({
     >
       <form
         id="add-member-form"
+        noValidate
         className="flex flex-col gap-4"
-        onSubmit={(event) => void submitCreateMember(event)}
+        onSubmit={(event) => {
+          event.preventDefault()
+          event.stopPropagation()
+          void form.handleSubmit()
+        }}
       >
-        <FormErrorAlert message={errors.form} />
-        <FormField
-          label={usersCopy.fullNameLabel}
-          htmlFor="member-full-name"
-          helperText={usersCopy.fullNameHelper}
-          error={errors.fullName}
-        >
-          <Input
-            id="member-full-name"
-            value={fullName}
-            autoComplete="name"
-            placeholder={fullNamePlaceholder}
-            disabled={isPending}
-            onChange={(event) => updateFullName(event.target.value)}
-          />
-        </FormField>
-        <FormField
-          label={usersCopy.emailLabel}
-          htmlFor="member-email"
-          required
-          error={errors.email}
-        >
-          <Input
-            id="member-email"
-            type="email"
-            value={email}
-            autoComplete="email"
-            disabled={isPending}
-            onChange={(event) => updateEmail(event.target.value)}
-          />
-        </FormField>
-        <FormField
-          label={usersCopy.passwordLabel}
-          htmlFor="member-password"
-          required
-          helperText={usersCopy.passwordHelper}
-          error={errors.password}
-        >
-          <PasswordInput
-            id="member-password"
-            value={password}
-            autoComplete="new-password"
-            disabled={isPending}
-            isPasswordVisible={isPasswordVisible}
-            onTogglePasswordVisibility={togglePasswordVisibility}
-            onChange={(event) => updatePassword(event.target.value)}
-          />
-        </FormField>
-        <FormField label={usersCopy.roleLabel} htmlFor="member-role" required error={errors.role}>
-          <SimpleSelect
-            id="member-role"
-            ariaLabel={usersCopy.roleAriaLabel}
-            options={ROLE_OPTIONS}
-            value={roleValue}
-            disabled={isPending}
-            ariaInvalid={Boolean(errors.role)}
-            onValueChange={updateRole}
-          />
-        </FormField>
+        <FormErrorAlert message={formError} />
+        <FieldGroup>
+          <form.Field name="fullName">
+            {(field) => {
+              const { isInvalid, errors } = resolveMemberFieldState(
+                field.state.meta,
+                apiErrors.fullName,
+              )
+              return (
+                <Field data-invalid={isInvalid}>
+                  <FieldLabel htmlFor="member-full-name">{usersCopy.fullNameLabel}</FieldLabel>
+                  <form.Subscribe
+                    selector={(state) => defaultFullNameFromEmail(state.values.email)}
+                  >
+                    {(derivedName) => (
+                      <Input
+                        id="member-full-name"
+                        name={field.name}
+                        value={field.state.value}
+                        autoComplete="name"
+                        placeholder={derivedName || usersCopy.autoNamePlaceholder}
+                        disabled={isPending}
+                        aria-invalid={isInvalid}
+                        aria-describedby={
+                          isInvalid
+                            ? 'member-full-name-description member-full-name-error'
+                            : 'member-full-name-description'
+                        }
+                        onBlur={field.handleBlur}
+                        onChange={(event) => {
+                          field.handleChange(event.target.value)
+                          clearApiError('fullName')
+                        }}
+                      />
+                    )}
+                  </form.Subscribe>
+                  <FieldDescription id="member-full-name-description">
+                    {usersCopy.fullNameHelper}
+                  </FieldDescription>
+                  {isInvalid ? <FieldError id="member-full-name-error" errors={errors} /> : null}
+                </Field>
+              )
+            }}
+          </form.Field>
+          <form.Field name="email">
+            {(field) => {
+              const { isInvalid, errors } = resolveMemberFieldState(
+                field.state.meta,
+                apiErrors.email,
+              )
+              return (
+                <Field data-invalid={isInvalid}>
+                  <FieldLabel htmlFor="member-email" required>
+                    {usersCopy.emailLabel}
+                  </FieldLabel>
+                  <Input
+                    id="member-email"
+                    name={field.name}
+                    type="email"
+                    value={field.state.value}
+                    autoComplete="email"
+                    disabled={isPending}
+                    aria-required="true"
+                    aria-invalid={isInvalid}
+                    aria-describedby={isInvalid ? 'member-email-error' : undefined}
+                    onBlur={field.handleBlur}
+                    onChange={(event) => {
+                      field.handleChange(event.target.value)
+                      clearApiError('email')
+                    }}
+                  />
+                  {isInvalid ? <FieldError id="member-email-error" errors={errors} /> : null}
+                </Field>
+              )
+            }}
+          </form.Field>
+          <form.Field name="password">
+            {(field) => {
+              const { isInvalid, errors } = resolveMemberFieldState(
+                field.state.meta,
+                apiErrors.password,
+              )
+              return (
+                <Field data-invalid={isInvalid}>
+                  <FieldLabel htmlFor="member-password" required>
+                    {usersCopy.passwordLabel}
+                  </FieldLabel>
+                  <PasswordInput
+                    id="member-password"
+                    name={field.name}
+                    value={field.state.value}
+                    autoComplete="new-password"
+                    disabled={isPending}
+                    isPasswordVisible={isPasswordVisible}
+                    onTogglePasswordVisibility={togglePasswordVisibility}
+                    aria-required="true"
+                    aria-invalid={isInvalid}
+                    aria-describedby={
+                      isInvalid
+                        ? 'member-password-description member-password-error'
+                        : 'member-password-description'
+                    }
+                    onBlur={field.handleBlur}
+                    onChange={(event) => {
+                      field.handleChange(event.target.value)
+                      clearApiError('password')
+                    }}
+                  />
+                  <FieldDescription id="member-password-description">
+                    {usersCopy.passwordHelper}
+                  </FieldDescription>
+                  {isInvalid ? <FieldError id="member-password-error" errors={errors} /> : null}
+                </Field>
+              )
+            }}
+          </form.Field>
+          <form.Field name="role">
+            {(field) => {
+              const { isInvalid, errors } = resolveMemberFieldState(
+                field.state.meta,
+                apiErrors.role,
+              )
+              return (
+                <Field data-invalid={isInvalid}>
+                  <FieldLabel htmlFor="member-role" required>
+                    {usersCopy.roleLabel}
+                  </FieldLabel>
+                  <SimpleSelect
+                    id="member-role"
+                    ariaLabel={usersCopy.roleAriaLabel}
+                    options={ROLE_OPTIONS}
+                    value={field.state.value}
+                    disabled={isPending}
+                    ariaInvalid={isInvalid}
+                    onValueChange={(value) => {
+                      field.handleChange(value)
+                      clearApiError('role')
+                    }}
+                  />
+                  {isInvalid ? <FieldError id="member-role-error" errors={errors} /> : null}
+                </Field>
+              )
+            }}
+          </form.Field>
+        </FieldGroup>
       </form>
     </FormDrawer>
   )
@@ -409,20 +517,14 @@ function EditMemberDrawer({
   onSaved: (text: string) => void
 }) {
   const {
-    fullName,
-    email,
-    roleValue,
-    password,
+    form,
     isPasswordVisible,
-    errors,
+    apiErrors,
+    formError,
     isPending,
     togglePasswordVisibility,
     changeDrawerOpen,
-    submitEditMember,
-    updateFullName,
-    updateEmail,
-    updateRole,
-    updatePassword,
+    clearApiError,
   } = useEditMemberForm({
     organizationId,
     member,
@@ -433,14 +535,17 @@ function EditMemberDrawer({
   const drawerTitle = member
     ? `${usersCopy.editTitlePrefix} ${member.fullName?.trim() || member.email}`
     : usersCopy.editFallbackTitle
-  const roleHelperText = isLastOwner ? usersCopy.lastOwnerHelper : undefined
   const drawerFooter = (
-    <FormDrawerFooter
-      formId="edit-member-form"
-      submitLabel={usersCopy.saveLabel}
-      loading={isPending}
-      onCancel={() => onOpenChange(false)}
-    />
+    <form.Subscribe selector={(state) => state.isSubmitting}>
+      {(isSubmitting) => (
+        <FormDrawerFooter
+          formId="edit-member-form"
+          submitLabel={usersCopy.saveLabel}
+          loading={isSubmitting}
+          onCancel={() => onOpenChange(false)}
+        />
+      )}
+    </form.Subscribe>
   )
 
   return (
@@ -452,72 +557,150 @@ function EditMemberDrawer({
     >
       <form
         id="edit-member-form"
+        noValidate
         className="flex flex-col gap-4"
-        onSubmit={(event) => void submitEditMember(event)}
+        onSubmit={(event) => {
+          event.preventDefault()
+          event.stopPropagation()
+          void form.handleSubmit()
+        }}
       >
-        <FormErrorAlert message={errors.form} />
-        <FormField
-          label={usersCopy.fullNameLabel}
-          htmlFor="member-edit-full-name"
-          required
-          error={errors.fullName}
-        >
-          <Input
-            id="member-edit-full-name"
-            value={fullName}
-            autoComplete="name"
-            disabled={isPending}
-            onChange={(event) => updateFullName(event.target.value)}
-          />
-        </FormField>
-        <FormField
-          label={usersCopy.emailLabel}
-          htmlFor="member-edit-email"
-          required
-          error={errors.email}
-        >
-          <Input
-            id="member-edit-email"
-            type="email"
-            value={email}
-            autoComplete="email"
-            disabled={isPending}
-            onChange={(event) => updateEmail(event.target.value)}
-          />
-        </FormField>
-        <FormField
-          label={usersCopy.roleLabel}
-          htmlFor="member-edit-role"
-          required
-          helperText={roleHelperText}
-          error={errors.role}
-        >
-          <SimpleSelect
-            id="member-edit-role"
-            ariaLabel={usersCopy.roleAriaLabel}
-            options={ROLE_OPTIONS}
-            value={roleValue}
-            disabled={isPending || isLastOwner}
-            ariaInvalid={Boolean(errors.role)}
-            onValueChange={updateRole}
-          />
-        </FormField>
-        <FormField
-          label={usersCopy.optionalPasswordLabel}
-          htmlFor="member-edit-password"
-          error={errors.password}
-        >
-          <PasswordInput
-            id="member-edit-password"
-            value={password}
-            autoComplete="new-password"
-            placeholder={usersCopy.optionalPasswordPlaceholder}
-            disabled={isPending}
-            isPasswordVisible={isPasswordVisible}
-            onTogglePasswordVisibility={togglePasswordVisibility}
-            onChange={(event) => updatePassword(event.target.value)}
-          />
-        </FormField>
+        <FormErrorAlert message={formError} />
+        <FieldGroup>
+          <form.Field name="fullName">
+            {(field) => {
+              const { isInvalid, errors } = resolveMemberFieldState(
+                field.state.meta,
+                apiErrors.fullName,
+              )
+              return (
+                <Field data-invalid={isInvalid}>
+                  <FieldLabel htmlFor="member-edit-full-name" required>
+                    {usersCopy.fullNameLabel}
+                  </FieldLabel>
+                  <Input
+                    id="member-edit-full-name"
+                    name={field.name}
+                    value={field.state.value}
+                    autoComplete="name"
+                    disabled={isPending}
+                    aria-required="true"
+                    aria-invalid={isInvalid}
+                    aria-describedby={isInvalid ? 'member-edit-full-name-error' : undefined}
+                    onBlur={field.handleBlur}
+                    onChange={(event) => {
+                      field.handleChange(event.target.value)
+                      clearApiError('fullName')
+                    }}
+                  />
+                  {isInvalid ? (
+                    <FieldError id="member-edit-full-name-error" errors={errors} />
+                  ) : null}
+                </Field>
+              )
+            }}
+          </form.Field>
+          <form.Field name="email">
+            {(field) => {
+              const { isInvalid, errors } = resolveMemberFieldState(
+                field.state.meta,
+                apiErrors.email,
+              )
+              return (
+                <Field data-invalid={isInvalid}>
+                  <FieldLabel htmlFor="member-edit-email" required>
+                    {usersCopy.emailLabel}
+                  </FieldLabel>
+                  <Input
+                    id="member-edit-email"
+                    name={field.name}
+                    type="email"
+                    value={field.state.value}
+                    autoComplete="email"
+                    disabled={isPending}
+                    aria-required="true"
+                    aria-invalid={isInvalid}
+                    aria-describedby={isInvalid ? 'member-edit-email-error' : undefined}
+                    onBlur={field.handleBlur}
+                    onChange={(event) => {
+                      field.handleChange(event.target.value)
+                      clearApiError('email')
+                    }}
+                  />
+                  {isInvalid ? <FieldError id="member-edit-email-error" errors={errors} /> : null}
+                </Field>
+              )
+            }}
+          </form.Field>
+          <form.Field name="role">
+            {(field) => {
+              const { isInvalid, errors } = resolveMemberFieldState(
+                field.state.meta,
+                apiErrors.role,
+              )
+              return (
+                <Field data-invalid={isInvalid}>
+                  <FieldLabel htmlFor="member-edit-role" required>
+                    {usersCopy.roleLabel}
+                  </FieldLabel>
+                  <SimpleSelect
+                    id="member-edit-role"
+                    ariaLabel={usersCopy.roleAriaLabel}
+                    options={ROLE_OPTIONS}
+                    value={field.state.value}
+                    disabled={isPending || isLastOwner}
+                    ariaInvalid={isInvalid}
+                    onValueChange={(value) => {
+                      field.handleChange(value)
+                      clearApiError('role')
+                    }}
+                  />
+                  {isLastOwner ? (
+                    <FieldDescription id="member-edit-role-description">
+                      {usersCopy.lastOwnerHelper}
+                    </FieldDescription>
+                  ) : null}
+                  {isInvalid ? <FieldError id="member-edit-role-error" errors={errors} /> : null}
+                </Field>
+              )
+            }}
+          </form.Field>
+          <form.Field name="password">
+            {(field) => {
+              const { isInvalid, errors } = resolveMemberFieldState(
+                field.state.meta,
+                apiErrors.password,
+              )
+              return (
+                <Field data-invalid={isInvalid}>
+                  <FieldLabel htmlFor="member-edit-password">
+                    {usersCopy.optionalPasswordLabel}
+                  </FieldLabel>
+                  <PasswordInput
+                    id="member-edit-password"
+                    name={field.name}
+                    value={field.state.value}
+                    autoComplete="new-password"
+                    placeholder={usersCopy.optionalPasswordPlaceholder}
+                    disabled={isPending}
+                    isPasswordVisible={isPasswordVisible}
+                    onTogglePasswordVisibility={togglePasswordVisibility}
+                    aria-invalid={isInvalid}
+                    aria-describedby={isInvalid ? 'member-edit-password-error' : undefined}
+                    onBlur={field.handleBlur}
+                    onChange={(event) => {
+                      field.handleChange(event.target.value)
+                      clearApiError('password')
+                    }}
+                  />
+                  {isInvalid ? (
+                    <FieldError id="member-edit-password-error" errors={errors} />
+                  ) : null}
+                </Field>
+              )
+            }}
+          </form.Field>
+        </FieldGroup>
       </form>
     </FormDrawer>
   )
