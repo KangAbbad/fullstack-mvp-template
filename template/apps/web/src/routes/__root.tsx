@@ -1,18 +1,14 @@
 import { useSelector } from '@legendapp/state/react'
-import {
-  HeadContent,
-  Link,
-  Outlet,
-  Scripts,
-  createRootRouteWithContext,
-} from '@tanstack/react-router'
+import { getMessages } from '@starter/shared/i18n'
+import { HeadContent, Outlet, Scripts, createRootRouteWithContext } from '@tanstack/react-router'
 import type { ErrorComponentProps } from '@tanstack/react-router'
 import type { QueryClient } from '@tanstack/react-query'
-import type { ReactNode } from 'react'
+import { useEffect, type ReactNode } from 'react'
+import { ErrorPage, resolveErrorStatus } from '@/components/layout/error-page'
 import { PageNavigationIsland } from '@/components/layout/page-navigation-island'
 import { DEFAULT_LOCALE } from '@starter/shared/locale'
-import { Button } from '@/components/ui/button'
 import { Toaster } from '@/components/ui/toast'
+import { appLocale } from '@/lib/login'
 import { cn } from '@/lib/utils'
 import { uiStore } from '@/stores/ui'
 import appCss from '@/styles/app.css?url'
@@ -50,8 +46,22 @@ function RootComponent() {
   )
 }
 
+const THEME_STORAGE_KEY = 'starter-app:theme'
+
 function RootDocument({ children }: { children: ReactNode }) {
   const theme = useSelector(uiStore.theme)
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return
+    try {
+      const savedTheme = window.localStorage.getItem(THEME_STORAGE_KEY)
+      if (savedTheme === 'light' || savedTheme === 'dark') {
+        uiStore.theme.set(savedTheme)
+      }
+    } catch {
+      // Ignore storage access errors in restricted environments.
+    }
+  }, [])
 
   return (
     <html lang={DEFAULT_LOCALE.split('-')[0]} className={cn(theme === 'dark' && 'dark')}>
@@ -67,63 +77,32 @@ function RootDocument({ children }: { children: ReactNode }) {
 }
 
 function NotFound() {
-  return (
-    <main className="mx-auto flex min-h-svh max-w-lg flex-col justify-center bg-background px-4 py-10 text-foreground">
-      <section className="rounded-4xl border border-border bg-card p-6 text-card-foreground sm:p-8">
-        <h1 className="font-display text-2xl font-bold tracking-[-0.02em] text-foreground">
-          Halaman tidak ditemukan
-        </h1>
-        <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
-          Halaman yang Anda buka tidak tersedia.
-        </p>
-        <div className="mt-6">
-          <Link
-            to="/"
-            className="inline-flex h-11 cursor-pointer items-center justify-center rounded-4xl bg-primary px-6 text-sm font-semibold text-primary-foreground transition-colors hover:bg-primary/90 active:scale-[0.98]"
-          >
-            Kembali ke dasbor
-          </Link>
-        </div>
-      </section>
-    </main>
-  )
+  return <ErrorPage status={404} />
 }
 
 function RootError({ error, reset }: ErrorComponentProps) {
-  const showDetail = import.meta.env.DEV
+  const status = resolveErrorStatus(error, 500)
+  const actions = getMessages(appLocale).errors.actions
+  const primaryAction =
+    status === 401
+      ? { label: actions.backToLogin, to: '/login', variant: 'primary' as const }
+      : status === 403
+        ? { label: actions.backToHome, to: '/', variant: 'primary' as const }
+        : { label: actions.retry, onClick: reset, variant: 'primary' as const }
+  const secondaryAction =
+    status === 403 ? null : { label: actions.backToHome, to: '/', variant: 'secondary' as const }
+  const detail = import.meta.env.DEV
+    ? error instanceof Error
+      ? error.message
+      : String(error)
+    : null
+
   return (
-    <main className="mx-auto flex min-h-svh max-w-lg flex-col justify-center bg-background px-4 py-10 text-foreground">
-      <section
-        role="alert"
-        className="rounded-4xl border border-border bg-card p-6 text-card-foreground sm:p-8"
-      >
-        <h1 className="font-display text-2xl font-bold tracking-[-0.02em] text-foreground">
-          Terjadi kesalahan
-        </h1>
-        <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
-          Terjadi masalah tak terduga. Silakan coba lagi atau kembali ke beranda.
-        </p>
-        {showDetail ? (
-          <pre className="mt-4 overflow-auto rounded-xl bg-muted p-3 text-xs">
-            {error instanceof Error ? error.message : String(error)}
-          </pre>
-        ) : null}
-        <div className="mt-6 flex flex-wrap gap-3">
-          <Button
-            type="button"
-            onClick={reset}
-            className="rounded-4xl px-6 font-semibold active:scale-[0.98]"
-          >
-            Coba lagi
-          </Button>
-          <Link
-            to="/"
-            className="inline-flex h-11 cursor-pointer items-center justify-center rounded-4xl border border-border px-6 text-sm font-semibold transition-colors hover:bg-muted active:scale-[0.98]"
-          >
-            Kembali ke beranda
-          </Link>
-        </div>
-      </section>
-    </main>
+    <ErrorPage
+      status={status}
+      primaryAction={primaryAction}
+      secondaryAction={secondaryAction}
+      detail={detail}
+    />
   )
 }

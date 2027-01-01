@@ -5,6 +5,9 @@ export const AppLocaleSchema = z.enum(['id', 'en'])
 export type AppLocale = z.infer<typeof AppLocaleSchema>
 export const DEFAULT_APP_LOCALE: AppLocale = 'id'
 
+export const HTTP_ERROR_STATUS_LIST = [400, 401, 403, 404, 408, 429, 500, 502, 503, 504] as const
+export type HttpErrorStatus = (typeof HTTP_ERROR_STATUS_LIST)[number]
+
 /** Resolves a raw value (e.g. `APP_LOCALE`) to `'id' | 'en'`, falling back to `'id'`. */
 export function resolveLocale(value?: string | null): AppLocale {
   const base = value?.trim().toLowerCase().split(/[-_]/)[0]
@@ -81,6 +84,67 @@ const id = {
     loadErrorFallback: 'Tidak bisa memuat detail sesi. Silakan masuk kembali.',
     backToLogin: 'Masuk kembali',
   },
+  errors: {
+    actions: {
+      backToHome: 'Kembali ke beranda',
+      backToDashboard: 'Kembali ke dashboard',
+      retry: 'Coba lagi',
+      reloadPage: 'Muat ulang halaman',
+      backToLogin: 'Kembali ke halaman masuk',
+      goBack: 'Kembali',
+    },
+    statuses: {
+      '400': {
+        title: 'Permintaan tidak valid',
+        message:
+          'Permintaan yang dikirim tidak dapat diproses. Periksa kembali tautan atau data Anda.',
+      },
+      '401': {
+        title: 'Sesi perlu diperbarui',
+        message: 'Anda perlu masuk terlebih dahulu untuk mengakses halaman ini.',
+      },
+      '403': {
+        title: 'Akses ditolak',
+        message: 'Anda tidak memiliki izin untuk membuka halaman ini.',
+      },
+      '404': {
+        title: 'Halaman tidak ditemukan',
+        message: 'Halaman yang Anda cari mungkin telah dipindahkan atau tidak tersedia.',
+      },
+      '408': {
+        title: 'Waktu permintaan habis',
+        message: 'Server membutuhkan waktu terlalu lama untuk merespons. Silakan coba lagi.',
+      },
+      '429': {
+        title: 'Terlalu banyak permintaan',
+        message:
+          'Anda mengirim terlalu banyak permintaan dalam waktu singkat. Tunggu sebentar lalu coba lagi.',
+      },
+      '500': {
+        title: 'Terjadi kesalahan pada server',
+        message:
+          'Sistem mengalami kendala saat memproses permintaan Anda. Silakan coba lagi beberapa saat.',
+      },
+      '502': {
+        title: 'Gangguan koneksi layanan',
+        message:
+          'Server menerima respons yang tidak valid dari layanan pendukung. Silakan coba lagi.',
+      },
+      '503': {
+        title: 'Layanan sementara tidak tersedia',
+        message: 'Sistem sedang dalam pemeliharaan atau beban tinggi. Silakan coba lagi nanti.',
+      },
+      '504': {
+        title: 'Waktu tunggu server habis',
+        message:
+          'Layanan pendukung tidak merespons tepat waktu. Silakan muat ulang halaman beberapa saat lagi.',
+      },
+    },
+    fallback: {
+      title: 'Terjadi kendala',
+      message: 'Permintaan Anda belum dapat diselesaikan saat ini. Silakan coba lagi.',
+    },
+  },
 }
 
 type Dict = typeof id
@@ -153,6 +217,65 @@ const en: Dict = {
     loadErrorTitle: 'Unable to load this page',
     loadErrorFallback: 'Unable to load session details. Please sign in again.',
     backToLogin: 'Back to sign in',
+  },
+  errors: {
+    actions: {
+      backToHome: 'Back to home',
+      backToDashboard: 'Back to dashboard',
+      retry: 'Try again',
+      reloadPage: 'Reload page',
+      backToLogin: 'Back to sign in',
+      goBack: 'Go back',
+    },
+    statuses: {
+      '400': {
+        title: 'Invalid request',
+        message: 'The request could not be processed. Please check the link or your input.',
+      },
+      '401': {
+        title: 'Sign in required',
+        message: 'Your session is missing or expired. Please sign in to continue.',
+      },
+      '403': {
+        title: 'Access denied',
+        message: 'You do not have permission to view this page.',
+      },
+      '404': {
+        title: 'Page not found',
+        message: 'The page you are looking for may have been moved or does not exist.',
+      },
+      '408': {
+        title: 'Request timed out',
+        message: 'The server took too long to respond. Please try again.',
+      },
+      '429': {
+        title: 'Too many requests',
+        message:
+          'You have sent too many requests in a short time. Please wait a moment and try again.',
+      },
+      '500': {
+        title: 'Something went wrong',
+        message: 'An unexpected error occurred on the server. Please try again shortly.',
+      },
+      '502': {
+        title: 'Service connection error',
+        message:
+          'The server received an invalid response from an upstream service. Please try again.',
+      },
+      '503': {
+        title: 'Service temporarily unavailable',
+        message:
+          'The service is undergoing maintenance or experiencing high load. Please try again later.',
+      },
+      '504': {
+        title: 'Gateway timeout',
+        message: 'An upstream service did not respond in time. Please reload the page shortly.',
+      },
+    },
+    fallback: {
+      title: 'Something went wrong',
+      message: 'We could not complete your request right now. Please try again.',
+    },
   },
 }
 
