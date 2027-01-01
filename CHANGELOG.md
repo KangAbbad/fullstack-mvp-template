@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.1.43-beta.2](https://github.com/KangAbbad/fullstack-mvp-template/compare/v0.1.42-beta.2...v0.1.43-beta.2) (2027-01-01)
+
+
+### Features
+
+* **web:** apply shadcn scroll-fade to scrollable components ([#105](https://github.com/KangAbbad/fullstack-mvp-template/issues/105)) ([d82592d](https://github.com/KangAbbad/fullstack-mvp-template/commit/d82592d8213692df2cce3e9f819ce4bca0054e07)), refs [#104](https://github.com/KangAbbad/fullstack-mvp-template/issues/104)
+
 ## [0.1.42-beta.2](https://github.com/KangAbbad/fullstack-mvp-template/compare/v0.1.41-beta.2...v0.1.42-beta.2) (2027-01-01)
 
 
