@@ -56,7 +56,7 @@ vi.mock('@/components/ui/drawer', async (importOriginal) => {
         data-show-swipe-handle={String(Boolean(props.showSwipeHandle))}
         data-disable-pointer-dismissal={String(Boolean(props.disablePointerDismissal))}
       >
-        {props.children}
+        {typeof props.children === 'function' ? null : props.children}
       </div>
     )
   }
