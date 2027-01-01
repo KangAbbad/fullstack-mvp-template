@@ -1,5 +1,19 @@
 # Changelog
 
+## [0.1.39-beta.2](https://github.com/KangAbbad/fullstack-mvp-template/compare/v0.1.38-beta.2...v0.1.39-beta.2) (2027-01-01)
+
+
+### Features
+
+* **web:** add PhoneInput component with country code prefix ([#73](https://github.com/KangAbbad/fullstack-mvp-template/issues/73)) ([08eb4ca](https://github.com/KangAbbad/fullstack-mvp-template/commit/08eb4cab0395e5a5928984f7f06fab07d6e87034)), refs [#72](https://github.com/KangAbbad/fullstack-mvp-template/issues/72)
+
+
+### Bug Fixes
+
+* **ui:** use destructive token for invalid borders and enlarge PhoneInput mobile trigger ([#75](https://github.com/KangAbbad/fullstack-mvp-template/issues/75)) ([574f55b](https://github.com/KangAbbad/fullstack-mvp-template/commit/574f55b42fbcfe94281d8220bed425f6a45a0a76)), refs [#74](https://github.com/KangAbbad/fullstack-mvp-template/issues/74)
+* **web:** keep ISO country code inside PhoneInput dropdown options ([#77](https://github.com/KangAbbad/fullstack-mvp-template/issues/77)) ([d8aa132](https://github.com/KangAbbad/fullstack-mvp-template/commit/d8aa132ea34b82c63b2e24f58df0576f28d89383))
+* **web:** show only dial code in PhoneInput prefix and hide ISO code ([#76](https://github.com/KangAbbad/fullstack-mvp-template/issues/76)) ([c2c2224](https://github.com/KangAbbad/fullstack-mvp-template/commit/c2c222491b992afeedc11960336841e09757d8ec))
+
 ## [0.1.38-beta.2](https://github.com/KangAbbad/fullstack-mvp-template/compare/v0.1.37-beta.2...v0.1.38-beta.2) (2027-01-01)
 
 
