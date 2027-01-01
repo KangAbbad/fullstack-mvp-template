@@ -67,10 +67,10 @@ const SCRIM_STYLE: CSSProperties = {
 }
 
 const PRIMARY_ACTION_CLASS =
-  'h-12 min-w-48 rounded-full border border-[color-mix(in_oklab,var(--primary)_68%,black)] bg-[color-mix(in_oklab,var(--primary)_82%,black)] px-9 text-[15px] font-semibold text-primary-foreground shadow-sm transition-colors hover:bg-[color-mix(in_oklab,var(--primary)_72%,black)] hover:text-primary-foreground active:bg-[color-mix(in_oklab,var(--primary)_66%,black)] focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background active:translate-y-px dark:border-white/15 dark:bg-[color-mix(in_oklab,var(--primary)_86%,black)] dark:text-white dark:hover:bg-[color-mix(in_oklab,var(--primary)_96%,white_4%)] dark:hover:text-white dark:active:bg-[color-mix(in_oklab,var(--primary)_80%,black)] dark:focus-visible:ring-white/60 dark:focus-visible:ring-offset-(--error-canvas)'
+  'h-12 min-w-48 rounded-tactile border border-[color-mix(in_oklab,var(--primary)_68%,black)] bg-[color-mix(in_oklab,var(--primary)_82%,black)] px-9 text-[15px] font-semibold text-primary-foreground shadow-sm transition-colors hover:bg-[color-mix(in_oklab,var(--primary)_72%,black)] hover:text-primary-foreground active:bg-[color-mix(in_oklab,var(--primary)_66%,black)] focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background active:translate-y-px dark:border-white/15 dark:bg-[color-mix(in_oklab,var(--primary)_86%,black)] dark:text-white dark:hover:bg-[color-mix(in_oklab,var(--primary)_96%,white_4%)] dark:hover:text-white dark:active:bg-[color-mix(in_oklab,var(--primary)_80%,black)] dark:focus-visible:ring-white/60 dark:focus-visible:ring-offset-(--error-canvas)'
 
 const SECONDARY_ACTION_CLASS =
-  'h-12 min-w-44 rounded-full border border-border bg-background/80 px-8 text-[15px] font-semibold text-foreground shadow-xs backdrop-blur-xs transition-colors hover:bg-muted hover:text-foreground active:bg-muted/80 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background active:translate-y-px dark:border-white/20 dark:bg-white/5 dark:text-white dark:hover:bg-white/10 dark:hover:text-white dark:active:bg-white/15 dark:focus-visible:ring-white/60 dark:focus-visible:ring-offset-(--error-canvas)'
+  'h-12 min-w-44 rounded-tactile border border-border bg-background/80 px-8 text-[15px] font-semibold text-foreground shadow-xs backdrop-blur-xs transition-colors hover:bg-muted hover:text-foreground active:bg-muted/80 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background active:translate-y-px dark:border-white/20 dark:bg-white/5 dark:text-white dark:hover:bg-white/10 dark:hover:text-white dark:active:bg-white/15 dark:focus-visible:ring-white/60 dark:focus-visible:ring-offset-(--error-canvas)'
 
 const TRANSIENT_ERROR_STATUSES = new Set([408, 429, 500, 502, 503, 504])
 
@@ -275,7 +275,7 @@ export function ErrorPage({
 
   const containerClassName = cn(
     'relative flex w-full flex-col items-center justify-center overflow-hidden bg-background px-6 py-16 text-center text-foreground dark:bg-(--error-canvas) dark:text-white',
-    embedded ? 'min-h-[calc(100svh-10rem)] rounded-3xl border border-border' : 'min-h-svh',
+    embedded ? 'min-h-[calc(100svh-10rem)] rounded-none border border-border' : 'min-h-svh',
     className,
   )
 
@@ -304,7 +304,7 @@ export function ErrorPage({
           {resolvedMessage}
         </p>
         {trimmedDetail.length > 0 ? (
-          <details className="mt-5 w-full max-w-xl rounded-2xl border border-border bg-muted/60 text-left text-sm text-foreground backdrop-blur-xs dark:border-white/15 dark:bg-white/5 dark:text-white/85">
+          <details className="mt-5 w-full max-w-xl rounded-tactile border border-border bg-muted/60 text-left text-sm text-foreground backdrop-blur-xs dark:border-white/15 dark:bg-white/5 dark:text-white/85">
             <summary className="cursor-pointer px-4 py-2.5 font-medium select-none">
               {detailLabel}
             </summary>
