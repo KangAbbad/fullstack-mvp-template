@@ -1,19 +1,14 @@
+import { useForm } from '@tanstack/react-form'
 import { createFileRoute, Link, useNavigate } from '@tanstack/react-router'
-import { CircleAlertIcon, CircleCheckIcon } from 'lucide-react'
-import { useLayoutEffect, useState, type FormEvent } from 'react'
+import { CircleCheckIcon } from 'lucide-react'
+import { useLayoutEffect, useState } from 'react'
 import { AppLogoMark } from '@/components/layout/app-logo'
 import { Button } from '@/components/ui/button'
-import { FormField } from '@/components/ui/field'
+import { Field, FieldError, FieldGroup, FieldLabel, FormErrorAlert } from '@/components/ui/field'
 import { PasswordInput } from '@/components/ui/password-input'
 import { signOut, updatePassword } from '@/lib/auth-client'
-import {
-  authFieldErrors,
-  authFlowCopy,
-  authUi,
-  LoginError,
-  resetPasswordSchema,
-  type AuthFieldErrors,
-} from '@/lib/login'
+import { isFieldInvalid } from '@/lib/form'
+import { authFlowCopy, authUi, LoginError, resetPasswordSchema } from '@/lib/login'
 
 export const Route = createFileRoute('/reset-password')({
   ssr: false,
@@ -25,95 +20,131 @@ export const Route = createFileRoute('/reset-password')({
 
 function ResetPasswordPage() {
   const navigate = useNavigate()
-  const [password, setPassword] = useState('')
-  const [confirmPassword, setConfirmPassword] = useState('')
-  const [fieldError, setFieldError] = useState<AuthFieldErrors>({})
   const [formError, setFormError] = useState<string | null>(null)
   const [done, setDone] = useState(false)
-  const [pending, setPending] = useState(false)
+
+  const form = useForm({
+    defaultValues: {
+      password: '',
+      confirmPassword: '',
+    },
+    validators: {
+      onSubmit: resetPasswordSchema,
+    },
+    onSubmit: async ({ value }) => {
+      setFormError(null)
+      try {
+        await updatePassword(value.password)
+        await signOut()
+        setDone(true)
+      } catch (error) {
+        const kind = error instanceof LoginError ? error.kind : 'unknown'
+        setFormError(
+          kind === 'network' || kind === 'config' || kind === 'rateLimit'
+            ? (error as Error).message
+            : authFlowCopy.resetInvalid,
+        )
+      }
+    },
+  })
 
   useLayoutEffect(() => {
     document.title = `${authUi.reset.title} - __PROJECT_NAME__`
   }, [])
 
-  async function submitResetForm(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault()
-    const parsed = resetPasswordSchema.safeParse({ password, confirmPassword })
-    if (!parsed.success) {
-      setFieldError(authFieldErrors(parsed.error))
-      setFormError(null)
-      return
-    }
-
-    setFieldError({})
-    setFormError(null)
-    setPending(true)
-    try {
-      await updatePassword(parsed.data.password)
-      await signOut()
-      setDone(true)
-    } catch (error) {
-      const kind = error instanceof LoginError ? error.kind : 'unknown'
-      setFormError(
-        kind === 'network' || kind === 'config' || kind === 'rateLimit'
-          ? (error as Error).message
-          : authFlowCopy.resetInvalid,
-      )
-    } finally {
-      setPending(false)
-    }
-  }
-
   return (
     <AuthCard title={authUi.reset.title}>
       {done ? (
         <div className="mt-6 flex flex-col gap-4">
-          <Alert tone="success" message={authFlowCopy.resetSuccess} />
+          <div
+            role="status"
+            className="flex items-start gap-2.5 rounded-2xl border border-success/25 bg-success-soft px-4 py-3 text-sm font-medium text-success"
+          >
+            <CircleCheckIcon className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
+            <p>{authFlowCopy.resetSuccess}</p>
+          </div>
           <Button size="lg" className="w-full" onClick={() => void navigate({ to: '/login' })}>
             {authUi.reset.login}
           </Button>
         </div>
       ) : (
-        <form noValidate className="mt-6 flex flex-col gap-4" onSubmit={submitResetForm}>
-          {formError ? <Alert tone="destructive" message={formError} /> : null}
+        <form
+          noValidate
+          className="mt-6"
+          onSubmit={(event) => {
+            event.preventDefault()
+            event.stopPropagation()
+            setFormError(null)
+            void form.handleSubmit()
+          }}
+        >
+          <form.Subscribe selector={(state) => state.isSubmitting}>
+            {(isSubmitting) => (
+              <FieldGroup className="gap-4">
+                <FormErrorAlert message={formError} className="rounded-2xl px-4 py-3" />
 
-          <FormField
-            label={authUi.reset.password}
-            htmlFor="password"
-            required
-            error={fieldError.password}
-          >
-            <PasswordInput
-              id="password"
-              name="password"
-              value={password}
-              autoComplete="new-password"
-              required
-              disabled={pending}
-              onChange={(event) => setPassword(event.target.value)}
-            />
-          </FormField>
+                <form.Field name="password">
+                  {(field) => {
+                    const isInvalid = isFieldInvalid(field.state.meta)
+                    return (
+                      <Field data-invalid={isInvalid}>
+                        <FieldLabel htmlFor={field.name} required>
+                          {authUi.reset.password}
+                        </FieldLabel>
+                        <PasswordInput
+                          id={field.name}
+                          name={field.name}
+                          value={field.state.value}
+                          autoComplete="new-password"
+                          required
+                          disabled={isSubmitting}
+                          aria-invalid={isInvalid}
+                          aria-describedby={isInvalid ? `${field.name}-error` : undefined}
+                          onBlur={field.handleBlur}
+                          onChange={(event) => field.handleChange(event.target.value)}
+                        />
+                        {isInvalid ? (
+                          <FieldError id={`${field.name}-error`} errors={field.state.meta.errors} />
+                        ) : null}
+                      </Field>
+                    )
+                  }}
+                </form.Field>
 
-          <FormField
-            label={authUi.reset.confirmPassword}
-            htmlFor="confirmPassword"
-            required
-            error={fieldError.confirmPassword}
-          >
-            <PasswordInput
-              id="confirmPassword"
-              name="confirmPassword"
-              value={confirmPassword}
-              autoComplete="new-password"
-              required
-              disabled={pending}
-              onChange={(event) => setConfirmPassword(event.target.value)}
-            />
-          </FormField>
+                <form.Field name="confirmPassword">
+                  {(field) => {
+                    const isInvalid = isFieldInvalid(field.state.meta)
+                    return (
+                      <Field data-invalid={isInvalid}>
+                        <FieldLabel htmlFor={field.name} required>
+                          {authUi.reset.confirmPassword}
+                        </FieldLabel>
+                        <PasswordInput
+                          id={field.name}
+                          name={field.name}
+                          value={field.state.value}
+                          autoComplete="new-password"
+                          required
+                          disabled={isSubmitting}
+                          aria-invalid={isInvalid}
+                          aria-describedby={isInvalid ? `${field.name}-error` : undefined}
+                          onBlur={field.handleBlur}
+                          onChange={(event) => field.handleChange(event.target.value)}
+                        />
+                        {isInvalid ? (
+                          <FieldError id={`${field.name}-error`} errors={field.state.meta.errors} />
+                        ) : null}
+                      </Field>
+                    )
+                  }}
+                </form.Field>
 
-          <Button type="submit" size="lg" loading={pending} className="mt-1 w-full">
-            {pending ? authUi.reset.pending : authUi.reset.submit}
-          </Button>
+                <Button type="submit" size="lg" loading={isSubmitting} className="mt-1 w-full">
+                  {isSubmitting ? authUi.reset.pending : authUi.reset.submit}
+                </Button>
+              </FieldGroup>
+            )}
+          </form.Subscribe>
         </form>
       )}
 
@@ -123,23 +154,6 @@ function ResetPasswordPage() {
         </Link>
       </p>
     </AuthCard>
-  )
-}
-
-function Alert({ tone, message }: { tone: 'success' | 'destructive'; message: string }) {
-  const Icon = tone === 'success' ? CircleCheckIcon : CircleAlertIcon
-  const className =
-    tone === 'success'
-      ? 'border-success/25 bg-success-soft text-success'
-      : 'border-destructive/30 bg-destructive-soft text-destructive'
-  return (
-    <div
-      role={tone === 'success' ? 'status' : 'alert'}
-      className={`${className} flex items-start gap-2.5 rounded-2xl border px-4 py-3 text-sm font-medium`}
-    >
-      <Icon className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
-      <p>{message}</p>
-    </div>
   )
 }
 

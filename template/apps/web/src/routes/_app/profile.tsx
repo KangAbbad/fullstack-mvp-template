@@ -4,13 +4,14 @@ import { CheckIcon, LoaderCircleIcon, Trash2Icon, UploadIcon } from 'lucide-reac
 import { PageHeader } from '@/components/layout/page-header'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
-import { FormField } from '@/components/ui/field'
+import { Field, FieldDescription, FieldError, FieldGroup, FieldLabel } from '@/components/ui/field'
 import { Input } from '@/components/ui/input'
 import { PasswordInput } from '@/components/ui/password-input'
 import { StatusNotice } from '@/components/ui/states'
 import { UserAvatar } from '@/components/ui/user-avatar'
 import { useProfileSettings } from '@/hooks/domain/useProfileSettings'
 import { roleLabel } from '@/lib/access'
+import { isFieldInvalid } from '@/lib/form'
 import { appLocale } from '@/lib/login'
 import { cn } from '@/lib/utils'
 
@@ -108,16 +109,10 @@ function ProfilePage() {
     isUploadingAvatar,
     isDeletingAvatar,
     isAvatarBusy,
-    fullName,
-    email,
-    accountErrors,
+    accountForm,
     accountNotice,
-    isSavingAccount,
-    newPassword,
-    confirmPassword,
-    passwordErrors,
+    passwordForm,
     passwordNotice,
-    isSavingPassword,
     dismissAvatarNotice,
     dismissAccountNotice,
     dismissPasswordNotice,
@@ -125,12 +120,6 @@ function ProfilePage() {
     selectPresetAvatar,
     uploadAvatarFile,
     removeCustomAvatar,
-    updateFullName,
-    updateEmail,
-    updateNewPassword,
-    updateConfirmPassword,
-    saveAccountDetails,
-    changeAccountPassword,
   } = useProfileSettings()
 
   const avatarNoticeBanner = avatarNotice ? (
@@ -184,8 +173,6 @@ function ProfilePage() {
     />
   ) : null
 
-  const saveAccountLabel = isSavingAccount ? profileCopy.savingLabel : profileCopy.saveAccountLabel
-
   const passwordNoticeBanner = passwordNotice ? (
     <StatusNotice
       tone={passwordNotice.tone}
@@ -194,10 +181,6 @@ function ProfilePage() {
       onDismiss={dismissPasswordNotice}
     />
   ) : null
-
-  const savePasswordLabel = isSavingPassword
-    ? profileCopy.savingLabel
-    : profileCopy.savePasswordLabel
 
   return (
     <div className="mx-auto flex w-full max-w-4xl flex-col gap-6">
@@ -342,37 +325,92 @@ function ProfilePage() {
           </div>
 
           <form
+            noValidate
             className="flex flex-col gap-4"
-            onSubmit={(event) => void saveAccountDetails(event)}
+            onSubmit={(event) => {
+              event.preventDefault()
+              event.stopPropagation()
+              void accountForm.handleSubmit()
+            }}
           >
-            <div className="grid gap-4 sm:grid-cols-2">
-              <FormField label={profileCopy.fullNameLabel} required error={accountErrors.fullName}>
-                <Input
-                  value={fullName}
-                  autoComplete="name"
-                  maxLength={120}
-                  placeholder={profileCopy.fullNamePlaceholder}
-                  disabled={isSavingAccount}
-                  onChange={(event) => updateFullName(event.target.value)}
-                />
-              </FormField>
+            <FieldGroup className="grid gap-4 sm:grid-cols-2">
+              <accountForm.Field name="fullName">
+                {(field) => {
+                  const isInvalid = isFieldInvalid(field.state.meta)
+                  return (
+                    <Field data-invalid={isInvalid}>
+                      <FieldLabel htmlFor="profile-full-name" required>
+                        {profileCopy.fullNameLabel}
+                      </FieldLabel>
+                      <accountForm.Subscribe selector={(state) => state.isSubmitting}>
+                        {(isSubmitting) => (
+                          <Input
+                            id="profile-full-name"
+                            name={field.name}
+                            value={field.state.value}
+                            autoComplete="name"
+                            maxLength={120}
+                            placeholder={profileCopy.fullNamePlaceholder}
+                            disabled={isSubmitting}
+                            aria-required="true"
+                            aria-invalid={isInvalid}
+                            aria-describedby={isInvalid ? 'profile-full-name-error' : undefined}
+                            onBlur={field.handleBlur}
+                            onChange={(event) => field.handleChange(event.target.value)}
+                          />
+                        )}
+                      </accountForm.Subscribe>
+                      {isInvalid ? (
+                        <FieldError id="profile-full-name-error" errors={field.state.meta.errors} />
+                      ) : null}
+                    </Field>
+                  )
+                }}
+              </accountForm.Field>
 
-              <FormField label={profileCopy.emailLabel} required error={accountErrors.email}>
-                <Input
-                  type="email"
-                  value={email}
-                  autoComplete="email"
-                  placeholder={profileCopy.emailPlaceholder}
-                  disabled={isSavingAccount}
-                  onChange={(event) => updateEmail(event.target.value)}
-                />
-              </FormField>
-            </div>
+              <accountForm.Field name="email">
+                {(field) => {
+                  const isInvalid = isFieldInvalid(field.state.meta)
+                  return (
+                    <Field data-invalid={isInvalid}>
+                      <FieldLabel htmlFor="profile-email" required>
+                        {profileCopy.emailLabel}
+                      </FieldLabel>
+                      <accountForm.Subscribe selector={(state) => state.isSubmitting}>
+                        {(isSubmitting) => (
+                          <Input
+                            id="profile-email"
+                            name={field.name}
+                            type="email"
+                            value={field.state.value}
+                            autoComplete="email"
+                            placeholder={profileCopy.emailPlaceholder}
+                            disabled={isSubmitting}
+                            aria-required="true"
+                            aria-invalid={isInvalid}
+                            aria-describedby={isInvalid ? 'profile-email-error' : undefined}
+                            onBlur={field.handleBlur}
+                            onChange={(event) => field.handleChange(event.target.value)}
+                          />
+                        )}
+                      </accountForm.Subscribe>
+                      {isInvalid ? (
+                        <FieldError id="profile-email-error" errors={field.state.meta.errors} />
+                      ) : null}
+                    </Field>
+                  )
+                }}
+              </accountForm.Field>
+            </FieldGroup>
 
             <div className="flex justify-end pt-1">
-              <Button type="submit" loading={isSavingAccount}>
-                {saveAccountLabel}
-              </Button>
+              <accountForm.Subscribe selector={(state) => state.isSubmitting}>
+                {(isSubmitting) => (
+                  <Button type="submit" loading={isSubmitting}>
+                    {isSubmitting ? profileCopy.savingLabel : profileCopy.saveAccountLabel}
+                  </Button>
+                )}
+              </accountForm.Subscribe>
             </div>
           </form>
         </CardContent>
@@ -387,44 +425,105 @@ function ProfilePage() {
           {passwordNoticeBanner}
 
           <form
+            noValidate
             className="flex flex-col gap-4"
-            onSubmit={(event) => void changeAccountPassword(event)}
+            onSubmit={(event) => {
+              event.preventDefault()
+              event.stopPropagation()
+              void passwordForm.handleSubmit()
+            }}
           >
-            <div className="grid gap-4 sm:grid-cols-2">
-              <FormField
-                label={profileCopy.newPasswordLabel}
-                required
-                helperText={profileCopy.newPasswordHelper}
-                error={passwordErrors.newPassword}
-              >
-                <PasswordInput
-                  value={newPassword}
-                  autoComplete="new-password"
-                  placeholder={profileCopy.newPasswordPlaceholder}
-                  disabled={isSavingPassword}
-                  onChange={(event) => updateNewPassword(event.target.value)}
-                />
-              </FormField>
+            <FieldGroup className="grid gap-4 sm:grid-cols-2">
+              <passwordForm.Field name="newPassword">
+                {(field) => {
+                  const isInvalid = isFieldInvalid(field.state.meta)
+                  return (
+                    <Field data-invalid={isInvalid}>
+                      <FieldLabel htmlFor="profile-new-password" required>
+                        {profileCopy.newPasswordLabel}
+                      </FieldLabel>
+                      <passwordForm.Subscribe selector={(state) => state.isSubmitting}>
+                        {(isSubmitting) => (
+                          <PasswordInput
+                            id="profile-new-password"
+                            name={field.name}
+                            value={field.state.value}
+                            autoComplete="new-password"
+                            placeholder={profileCopy.newPasswordPlaceholder}
+                            disabled={isSubmitting}
+                            aria-required="true"
+                            aria-invalid={isInvalid}
+                            aria-describedby={
+                              isInvalid
+                                ? 'profile-new-password-description profile-new-password-error'
+                                : 'profile-new-password-description'
+                            }
+                            onBlur={field.handleBlur}
+                            onChange={(event) => field.handleChange(event.target.value)}
+                          />
+                        )}
+                      </passwordForm.Subscribe>
+                      <FieldDescription id="profile-new-password-description">
+                        {profileCopy.newPasswordHelper}
+                      </FieldDescription>
+                      {isInvalid ? (
+                        <FieldError
+                          id="profile-new-password-error"
+                          errors={field.state.meta.errors}
+                        />
+                      ) : null}
+                    </Field>
+                  )
+                }}
+              </passwordForm.Field>
 
-              <FormField
-                label={profileCopy.confirmPasswordLabel}
-                required
-                error={passwordErrors.confirmPassword}
-              >
-                <PasswordInput
-                  value={confirmPassword}
-                  autoComplete="new-password"
-                  placeholder={profileCopy.confirmPasswordPlaceholder}
-                  disabled={isSavingPassword}
-                  onChange={(event) => updateConfirmPassword(event.target.value)}
-                />
-              </FormField>
-            </div>
+              <passwordForm.Field name="confirmPassword">
+                {(field) => {
+                  const isInvalid = isFieldInvalid(field.state.meta)
+                  return (
+                    <Field data-invalid={isInvalid}>
+                      <FieldLabel htmlFor="profile-confirm-password" required>
+                        {profileCopy.confirmPasswordLabel}
+                      </FieldLabel>
+                      <passwordForm.Subscribe selector={(state) => state.isSubmitting}>
+                        {(isSubmitting) => (
+                          <PasswordInput
+                            id="profile-confirm-password"
+                            name={field.name}
+                            value={field.state.value}
+                            autoComplete="new-password"
+                            placeholder={profileCopy.confirmPasswordPlaceholder}
+                            disabled={isSubmitting}
+                            aria-required="true"
+                            aria-invalid={isInvalid}
+                            aria-describedby={
+                              isInvalid ? 'profile-confirm-password-error' : undefined
+                            }
+                            onBlur={field.handleBlur}
+                            onChange={(event) => field.handleChange(event.target.value)}
+                          />
+                        )}
+                      </passwordForm.Subscribe>
+                      {isInvalid ? (
+                        <FieldError
+                          id="profile-confirm-password-error"
+                          errors={field.state.meta.errors}
+                        />
+                      ) : null}
+                    </Field>
+                  )
+                }}
+              </passwordForm.Field>
+            </FieldGroup>
 
             <div className="flex justify-end pt-1">
-              <Button type="submit" loading={isSavingPassword}>
-                {savePasswordLabel}
-              </Button>
+              <passwordForm.Subscribe selector={(state) => state.isSubmitting}>
+                {(isSubmitting) => (
+                  <Button type="submit" loading={isSubmitting}>
+                    {isSubmitting ? profileCopy.savingLabel : profileCopy.savePasswordLabel}
+                  </Button>
+                )}
+              </passwordForm.Subscribe>
             </div>
           </form>
         </CardContent>
