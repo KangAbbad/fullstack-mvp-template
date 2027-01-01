@@ -1,20 +1,15 @@
+import { useForm } from '@tanstack/react-form'
 import { createFileRoute, Link, useNavigate } from '@tanstack/react-router'
-import { CircleAlertIcon, CircleCheckIcon } from 'lucide-react'
-import { useLayoutEffect, useState, type FormEvent } from 'react'
+import { CircleCheckIcon } from 'lucide-react'
+import { useLayoutEffect, useState } from 'react'
 import { AppLogoMark } from '@/components/layout/app-logo'
 import { Button } from '@/components/ui/button'
-import { FormField } from '@/components/ui/field'
+import { Field, FieldError, FieldGroup, FieldLabel, FormErrorAlert } from '@/components/ui/field'
 import { Input } from '@/components/ui/input'
 import { PasswordInput } from '@/components/ui/password-input'
 import { signUp } from '@/lib/auth-client'
-import {
-  authFieldErrors,
-  authFlowCopy,
-  authUi,
-  LoginError,
-  signupSchema,
-  type AuthFieldErrors,
-} from '@/lib/login'
+import { isFieldInvalid } from '@/lib/form'
+import { authFlowCopy, authUi, LoginError, signupSchema } from '@/lib/login'
 
 export const Route = createFileRoute('/signup')({
   ssr: false,
@@ -26,47 +21,40 @@ export const Route = createFileRoute('/signup')({
 
 function SignupPage() {
   const navigate = useNavigate()
-  const [email, setEmail] = useState('')
-  const [password, setPassword] = useState('')
-  const [confirmPassword, setConfirmPassword] = useState('')
-  const [fieldError, setFieldError] = useState<AuthFieldErrors>({})
   const [formError, setFormError] = useState<string | null>(null)
   const [success, setSuccess] = useState(false)
-  const [pending, setPending] = useState(false)
+
+  const form = useForm({
+    defaultValues: {
+      email: '',
+      password: '',
+      confirmPassword: '',
+    },
+    validators: {
+      onSubmit: signupSchema,
+    },
+    onSubmit: async ({ value }) => {
+      setFormError(null)
+      try {
+        const result = await signUp(value.email.trim(), value.password)
+        if (result.requiresConfirmation) {
+          setSuccess(true)
+        } else {
+          await navigate({ href: '/' })
+        }
+      } catch (error) {
+        if (error instanceof LoginError && error.kind === 'unknown') {
+          setFormError(authFlowCopy.signupFailed)
+        } else {
+          setFormError(error instanceof Error ? error.message : authFlowCopy.signupFailed)
+        }
+      }
+    },
+  })
 
   useLayoutEffect(() => {
     document.title = `${authUi.signup.title} - __PROJECT_NAME__`
   }, [])
-
-  async function submitSignupForm(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault()
-    const parsed = signupSchema.safeParse({ email, password, confirmPassword })
-    if (!parsed.success) {
-      setFieldError(authFieldErrors(parsed.error))
-      setFormError(null)
-      return
-    }
-
-    setFieldError({})
-    setFormError(null)
-    setPending(true)
-    try {
-      const result = await signUp(parsed.data.email, parsed.data.password)
-      if (result.requiresConfirmation) {
-        setSuccess(true)
-      } else {
-        await navigate({ href: '/' })
-      }
-    } catch (error) {
-      if (error instanceof LoginError && error.kind === 'unknown') {
-        setFormError(authFlowCopy.signupFailed)
-      } else {
-        setFormError(error instanceof Error ? error.message : authFlowCopy.signupFailed)
-      }
-    } finally {
-      setPending(false)
-    }
-  }
 
   return (
     <AuthCard title={authUi.signup.title}>
@@ -79,67 +67,112 @@ function SignupPage() {
           <p>{authFlowCopy.signupSuccess}</p>
         </div>
       ) : (
-        <form noValidate className="mt-6 flex flex-col gap-4" onSubmit={submitSignupForm}>
-          {formError ? (
-            <div
-              role="alert"
-              className="flex items-start gap-2.5 rounded-2xl border border-destructive/30 bg-destructive-soft px-4 py-3 text-sm font-medium text-destructive"
-            >
-              <CircleAlertIcon className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
-              <p>{formError}</p>
-            </div>
-          ) : null}
+        <form
+          noValidate
+          className="mt-6"
+          onSubmit={(event) => {
+            event.preventDefault()
+            event.stopPropagation()
+            setFormError(null)
+            void form.handleSubmit()
+          }}
+        >
+          <form.Subscribe selector={(state) => state.isSubmitting}>
+            {(isSubmitting) => (
+              <FieldGroup className="gap-4">
+                <FormErrorAlert message={formError} className="rounded-2xl px-4 py-3" />
 
-          <FormField label={authUi.signup.email} htmlFor="email" required error={fieldError.email}>
-            <Input
-              id="email"
-              name="email"
-              type="email"
-              value={email}
-              autoComplete="email"
-              required
-              disabled={pending}
-              onChange={(event) => setEmail(event.target.value)}
-            />
-          </FormField>
+                <form.Field name="email">
+                  {(field) => {
+                    const isInvalid = isFieldInvalid(field.state.meta)
+                    return (
+                      <Field data-invalid={isInvalid}>
+                        <FieldLabel htmlFor={field.name} required>
+                          {authUi.signup.email}
+                        </FieldLabel>
+                        <Input
+                          id={field.name}
+                          name={field.name}
+                          type="email"
+                          value={field.state.value}
+                          autoComplete="email"
+                          required
+                          disabled={isSubmitting}
+                          aria-invalid={isInvalid}
+                          aria-describedby={isInvalid ? `${field.name}-error` : undefined}
+                          onBlur={field.handleBlur}
+                          onChange={(event) => field.handleChange(event.target.value)}
+                        />
+                        {isInvalid ? (
+                          <FieldError id={`${field.name}-error`} errors={field.state.meta.errors} />
+                        ) : null}
+                      </Field>
+                    )
+                  }}
+                </form.Field>
 
-          <FormField
-            label={authUi.signup.password}
-            htmlFor="password"
-            required
-            error={fieldError.password}
-          >
-            <PasswordInput
-              id="password"
-              name="password"
-              value={password}
-              autoComplete="new-password"
-              required
-              disabled={pending}
-              onChange={(event) => setPassword(event.target.value)}
-            />
-          </FormField>
+                <form.Field name="password">
+                  {(field) => {
+                    const isInvalid = isFieldInvalid(field.state.meta)
+                    return (
+                      <Field data-invalid={isInvalid}>
+                        <FieldLabel htmlFor={field.name} required>
+                          {authUi.signup.password}
+                        </FieldLabel>
+                        <PasswordInput
+                          id={field.name}
+                          name={field.name}
+                          value={field.state.value}
+                          autoComplete="new-password"
+                          required
+                          disabled={isSubmitting}
+                          aria-invalid={isInvalid}
+                          aria-describedby={isInvalid ? `${field.name}-error` : undefined}
+                          onBlur={field.handleBlur}
+                          onChange={(event) => field.handleChange(event.target.value)}
+                        />
+                        {isInvalid ? (
+                          <FieldError id={`${field.name}-error`} errors={field.state.meta.errors} />
+                        ) : null}
+                      </Field>
+                    )
+                  }}
+                </form.Field>
 
-          <FormField
-            label={authUi.signup.confirmPassword}
-            htmlFor="confirmPassword"
-            required
-            error={fieldError.confirmPassword}
-          >
-            <PasswordInput
-              id="confirmPassword"
-              name="confirmPassword"
-              value={confirmPassword}
-              autoComplete="new-password"
-              required
-              disabled={pending}
-              onChange={(event) => setConfirmPassword(event.target.value)}
-            />
-          </FormField>
+                <form.Field name="confirmPassword">
+                  {(field) => {
+                    const isInvalid = isFieldInvalid(field.state.meta)
+                    return (
+                      <Field data-invalid={isInvalid}>
+                        <FieldLabel htmlFor={field.name} required>
+                          {authUi.signup.confirmPassword}
+                        </FieldLabel>
+                        <PasswordInput
+                          id={field.name}
+                          name={field.name}
+                          value={field.state.value}
+                          autoComplete="new-password"
+                          required
+                          disabled={isSubmitting}
+                          aria-invalid={isInvalid}
+                          aria-describedby={isInvalid ? `${field.name}-error` : undefined}
+                          onBlur={field.handleBlur}
+                          onChange={(event) => field.handleChange(event.target.value)}
+                        />
+                        {isInvalid ? (
+                          <FieldError id={`${field.name}-error`} errors={field.state.meta.errors} />
+                        ) : null}
+                      </Field>
+                    )
+                  }}
+                </form.Field>
 
-          <Button type="submit" size="lg" loading={pending} className="mt-1 w-full">
-            {pending ? authUi.signup.pending : authUi.signup.submit}
-          </Button>
+                <Button type="submit" size="lg" loading={isSubmitting} className="mt-1 w-full">
+                  {isSubmitting ? authUi.signup.pending : authUi.signup.submit}
+                </Button>
+              </FieldGroup>
+            )}
+          </form.Subscribe>
         </form>
       )}
 

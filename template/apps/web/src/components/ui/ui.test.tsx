@@ -34,7 +34,6 @@ import {
   FieldSet,
   FieldTitle,
   FormErrorAlert,
-  FormField,
 } from './field'
 import { Input } from './input'
 import {
@@ -101,17 +100,22 @@ describe('UI Design System components', () => {
     expect(html).toContain('text-destructive-foreground')
   })
 
-  it('renders FormField with required indicator, helper text, and accessible error message', () => {
+  it('renders Field with required indicator, description, and accessible error message', () => {
     const html = renderToStaticMarkup(
-      <FormField
-        label="Nominal"
-        htmlFor="nominal"
-        required
-        helperText="Masukkan angka bulat tanpa Rp."
-        error="Nominal wajib diisi"
-      >
-        <Input defaultValue="" />
-      </FormField>,
+      <Field data-invalid>
+        <FieldLabel htmlFor="nominal" required>
+          Nominal
+        </FieldLabel>
+        <Input
+          id="nominal"
+          defaultValue=""
+          aria-required
+          aria-invalid
+          aria-describedby="nominal-helper nominal-error"
+        />
+        <FieldDescription id="nominal-helper">Masukkan angka bulat tanpa Rp.</FieldDescription>
+        <FieldError id="nominal-error">Nominal wajib diisi</FieldError>
+      </Field>,
     )
 
     expect(html).toContain('for="nominal"')
@@ -126,17 +130,22 @@ describe('UI Design System components', () => {
 
   it('keeps a wrapped field id on the input so the label points at exactly one control', () => {
     const html = renderToStaticMarkup(
-      <FormField
-        label="Jumlah diterima"
-        htmlFor="settle-jumlah"
-        required
-        error="Jumlah wajib diisi"
-      >
+      <Field data-invalid>
+        <FieldLabel htmlFor="settle-jumlah" required>
+          Jumlah diterima
+        </FieldLabel>
         <div className="flex gap-2">
-          <Input id="settle-jumlah" defaultValue="" />
+          <Input
+            id="settle-jumlah"
+            defaultValue=""
+            aria-required
+            aria-invalid
+            aria-describedby="settle-jumlah-error"
+          />
           <button type="button">Isi lunas penuh</button>
         </div>
-      </FormField>,
+        <FieldError id="settle-jumlah-error">Jumlah wajib diisi</FieldError>
+      </Field>,
     )
 
     const inputIds = html.match(/id="settle-jumlah"/g) ?? []
@@ -387,15 +396,23 @@ describe('UI Design System components', () => {
     ]
 
     const closedHtml = renderToStaticMarkup(
-      <FormField label="Akun kas" htmlFor="akun-kas" required error="Akun wajib dipilih">
+      <Field data-invalid>
+        <FieldLabel htmlFor="akun-kas" required>
+          Akun kas
+        </FieldLabel>
         <Combobox
+          id="akun-kas"
           name="accountId"
           options={accountOptions}
           value="kas"
           onValueChange={() => {}}
           placeholder="Pilih akun"
+          aria-required
+          aria-invalid
+          aria-describedby="akun-kas-error"
         />
-      </FormField>,
+        <FieldError id="akun-kas-error">Akun wajib dipilih</FieldError>
+      </Field>,
     )
 
     expect(closedHtml).toContain('data-slot="combobox-trigger"')
@@ -520,11 +537,23 @@ describe('UI Design System components', () => {
     expect(html).toContain('cursor-pointer')
   })
 
-  it('renders DatePicker with Input, trailing Calendar trigger, FormField props, and 1-month Indonesian calendar', () => {
+  it('renders DatePicker with Input, trailing Calendar trigger, Field a11y props, and 1-month Indonesian calendar', () => {
     const closedHtml = renderToStaticMarkup(
-      <FormField label="Tanggal" htmlFor="tx-date" required error="Tanggal wajib diisi">
-        <DatePicker name="occurredOn" value="2026-11-21" onChange={() => {}} />
-      </FormField>,
+      <Field data-invalid>
+        <FieldLabel htmlFor="tx-date" required>
+          Tanggal
+        </FieldLabel>
+        <DatePicker
+          id="tx-date"
+          name="occurredOn"
+          value="2026-11-21"
+          onChange={() => {}}
+          aria-required
+          aria-invalid
+          aria-describedby="tx-date-error"
+        />
+        <FieldError id="tx-date-error">Tanggal wajib diisi</FieldError>
+      </Field>,
     )
 
     expect(closedHtml).toContain('id="tx-date"')
@@ -817,7 +846,7 @@ describe('UI Design System components', () => {
     expect(lastPageHtml).toMatch(/aria-current="page"[^>]*aria-label="Halaman 22"/)
   })
 
-  it('renders Select with default and sm triggers, items/placeholder SSR resolution, FormField props, and popup parts', () => {
+  it('renders Select with default and sm triggers, items/placeholder SSR resolution, Field a11y props, and popup parts', () => {
     const kindOptionList: SelectOption[] = [
       { value: 'income', label: 'Pemasukan' },
       { value: 'expense', label: 'Pengeluaran' },
@@ -825,8 +854,20 @@ describe('UI Design System components', () => {
     ]
 
     const placeholderHtml = renderToStaticMarkup(
-      <FormField label="Tipe transaksi" htmlFor="tx-kind" required error="Tipe wajib dipilih">
-        <Select items={kindOptionList} value={null} name="kind" onValueChange={() => {}}>
+      <Field data-invalid>
+        <FieldLabel htmlFor="tx-kind" required>
+          Tipe transaksi
+        </FieldLabel>
+        <Select
+          id="tx-kind"
+          items={kindOptionList}
+          value={null}
+          name="kind"
+          onValueChange={() => {}}
+          aria-required
+          aria-invalid
+          aria-describedby="tx-kind-error"
+        >
           <SelectTrigger>
             <SelectValue placeholder="Pilih tipe transaksi" />
           </SelectTrigger>
@@ -841,7 +882,8 @@ describe('UI Design System components', () => {
             </SelectGroup>
           </SelectContent>
         </Select>
-      </FormField>,
+        <FieldError id="tx-kind-error">Tipe wajib dipilih</FieldError>
+      </Field>,
     )
 
     expect(placeholderHtml).toContain('for="tx-kind"')
@@ -956,20 +998,22 @@ describe('UI Design System components', () => {
     expect(html).toContain('Slide berikutnya')
   })
 
-  it('renders InputGroup with currency addons, button action, and FormField a11y forwarding', () => {
+  it('renders InputGroup with currency addons, button action, and Field a11y attributes', () => {
     const html = renderToStaticMarkup(
-      <FormField
-        label="Nilai tagihan"
-        htmlFor="bill-amount"
-        required
-        error="Nilai tagihan wajib diisi"
-      >
+      <Field data-invalid>
+        <FieldLabel htmlFor="bill-amount" required>
+          Nilai tagihan
+        </FieldLabel>
         <InputGroup>
           <InputGroupInput
+            id="bill-amount"
             inputMode="numeric"
             placeholder="Contoh: 8.000.000"
             className="tabular-nums"
             defaultValue="8.000.000"
+            aria-required
+            aria-invalid
+            aria-describedby="bill-amount-error"
           />
           <InputGroupAddon align="inline-start">
             <InputGroupText>Rp</InputGroupText>
@@ -980,7 +1024,8 @@ describe('UI Design System components', () => {
             </InputGroupButton>
           </InputGroupAddon>
         </InputGroup>
-      </FormField>,
+        <FieldError id="bill-amount-error">Nilai tagihan wajib diisi</FieldError>
+      </Field>,
     )
 
     expect(html).toContain('data-slot="input-group"')

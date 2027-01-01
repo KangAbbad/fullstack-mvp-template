@@ -1,18 +1,14 @@
+import { useForm } from '@tanstack/react-form'
 import { createFileRoute, Link } from '@tanstack/react-router'
-import { CircleAlertIcon, CircleCheckIcon } from 'lucide-react'
-import { useLayoutEffect, useState, type FormEvent } from 'react'
+import { CircleCheckIcon } from 'lucide-react'
+import { useLayoutEffect, useState } from 'react'
 import { AppLogoMark } from '@/components/layout/app-logo'
 import { Button } from '@/components/ui/button'
-import { FormField } from '@/components/ui/field'
+import { Field, FieldError, FieldGroup, FieldLabel, FormErrorAlert } from '@/components/ui/field'
 import { Input } from '@/components/ui/input'
 import { requestPasswordReset } from '@/lib/auth-client'
-import {
-  authFieldErrors,
-  authFlowCopy,
-  authUi,
-  forgotPasswordSchema,
-  LoginError,
-} from '@/lib/login'
+import { isFieldInvalid } from '@/lib/form'
+import { authFlowCopy, authUi, forgotPasswordSchema, LoginError } from '@/lib/login'
 
 export const Route = createFileRoute('/forgot-password')({
   ssr: false,
@@ -23,70 +19,98 @@ export const Route = createFileRoute('/forgot-password')({
 })
 
 function ForgotPasswordPage() {
-  const [email, setEmail] = useState('')
-  const [fieldError, setFieldError] = useState<string | undefined>()
   const [formError, setFormError] = useState<string | null>(null)
   const [sent, setSent] = useState(false)
-  const [pending, setPending] = useState(false)
+
+  const form = useForm({
+    defaultValues: {
+      email: '',
+    },
+    validators: {
+      onSubmit: forgotPasswordSchema,
+    },
+    onSubmit: async ({ value }) => {
+      setFormError(null)
+      try {
+        await requestPasswordReset(value.email.trim())
+        // Always show the same message so account existence is not revealed.
+        setSent(true)
+      } catch (error) {
+        if (error instanceof LoginError && error.kind === 'unknown') {
+          setFormError(authFlowCopy.forgotFailed)
+        } else {
+          setFormError(error instanceof Error ? error.message : authFlowCopy.forgotFailed)
+        }
+      }
+    },
+  })
 
   useLayoutEffect(() => {
     document.title = `${authUi.forgot.title} - __PROJECT_NAME__`
   }, [])
 
-  async function submitForgotForm(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault()
-    const parsed = forgotPasswordSchema.safeParse({ email })
-    if (!parsed.success) {
-      setFieldError(authFieldErrors(parsed.error).email)
-      setFormError(null)
-      return
-    }
-
-    setFieldError(undefined)
-    setFormError(null)
-    setPending(true)
-    try {
-      await requestPasswordReset(parsed.data.email)
-      // Always show the same message so account existence is not revealed.
-      setSent(true)
-    } catch (error) {
-      if (error instanceof LoginError && error.kind === 'unknown') {
-        setFormError(authFlowCopy.forgotFailed)
-      } else {
-        setFormError(error instanceof Error ? error.message : authFlowCopy.forgotFailed)
-      }
-    } finally {
-      setPending(false)
-    }
-  }
-
   return (
     <AuthCard title={authUi.forgot.title}>
       {sent ? (
-        <div className="mt-6">
-          <Alert tone="success" message={authFlowCopy.forgotSent} />
+        <div
+          role="status"
+          className="mt-6 flex items-start gap-2.5 rounded-2xl border border-success/25 bg-success-soft px-4 py-3 text-sm font-medium text-success"
+        >
+          <CircleCheckIcon className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
+          <p>{authFlowCopy.forgotSent}</p>
         </div>
       ) : (
-        <form noValidate className="mt-6 flex flex-col gap-4" onSubmit={submitForgotForm}>
-          <p className="text-sm text-muted-foreground">{authUi.forgot.intro}</p>
-          {formError ? <Alert tone="destructive" message={formError} /> : null}
+        <form
+          noValidate
+          className="mt-6"
+          onSubmit={(event) => {
+            event.preventDefault()
+            event.stopPropagation()
+            setFormError(null)
+            void form.handleSubmit()
+          }}
+        >
+          <form.Subscribe selector={(state) => state.isSubmitting}>
+            {(isSubmitting) => (
+              <FieldGroup className="gap-4">
+                <p className="text-sm text-muted-foreground">{authUi.forgot.intro}</p>
+                <FormErrorAlert message={formError} className="rounded-2xl px-4 py-3" />
 
-          <FormField label={authUi.forgot.email} htmlFor="email" required error={fieldError}>
-            <Input
-              id="email"
-              name="email"
-              type="email"
-              value={email}
-              autoComplete="email"
-              required
-              disabled={pending}
-              onChange={(event) => setEmail(event.target.value)}
-            />
-          </FormField>
+                <form.Field name="email">
+                  {(field) => {
+                    const isInvalid = isFieldInvalid(field.state.meta)
+                    return (
+                      <Field data-invalid={isInvalid}>
+                        <FieldLabel htmlFor={field.name} required>
+                          {authUi.forgot.email}
+                        </FieldLabel>
+                        <Input
+                          id={field.name}
+                          name={field.name}
+                          type="email"
+                          value={field.state.value}
+                          autoComplete="email"
+                          required
+                          disabled={isSubmitting}
+                          aria-invalid={isInvalid}
+                          aria-describedby={isInvalid ? `${field.name}-error` : undefined}
+                          onBlur={field.handleBlur}
+                          onChange={(event) => field.handleChange(event.target.value)}
+                        />
+                        {isInvalid ? (
+                          <FieldError id={`${field.name}-error`} errors={field.state.meta.errors} />
+                        ) : null}
+                      </Field>
+                    )
+                  }}
+                </form.Field>
 
-          <Button type="submit" size="lg" loading={pending} className="mt-1 w-full">
-            {pending ? authUi.forgot.pending : authUi.forgot.submit}
-          </Button>
+                <Button type="submit" size="lg" loading={isSubmitting} className="mt-1 w-full">
+                  {isSubmitting ? authUi.forgot.pending : authUi.forgot.submit}
+                </Button>
+              </FieldGroup>
+            )}
+          </form.Subscribe>
         </form>
       )}
 
@@ -96,23 +120,6 @@ function ForgotPasswordPage() {
         </Link>
       </p>
     </AuthCard>
-  )
-}
-
-function Alert({ tone, message }: { tone: 'success' | 'destructive'; message: string }) {
-  const Icon = tone === 'success' ? CircleCheckIcon : CircleAlertIcon
-  const className =
-    tone === 'success'
-      ? 'border-success/25 bg-success-soft text-success'
-      : 'border-destructive/30 bg-destructive-soft text-destructive'
-  return (
-    <div
-      role={tone === 'success' ? 'status' : 'alert'}
-      className={`${className} flex items-start gap-2.5 rounded-2xl border px-4 py-3 text-sm font-medium`}
-    >
-      <Icon className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
-      <p>{message}</p>
-    </div>
   )
 }
 

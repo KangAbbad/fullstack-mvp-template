@@ -8,7 +8,7 @@ import {
 import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, it, vi } from 'vitest'
 import { CurrencyInput } from './currency-input'
-import { FormField } from './field'
+import { Field, FieldError, FieldLabel } from './field'
 import { InputGroupButton } from './input-group'
 
 type InputChangeHandler = (event: ChangeEvent<HTMLInputElement>) => void
@@ -47,11 +47,22 @@ describe('CurrencyInput', () => {
     expect(html).toContain('id="tx-amount"')
   })
 
-  it('forwards FormField accessibility attributes to the underlying input', () => {
+  it('forwards Field accessibility attributes to the underlying input', () => {
     const html = renderToStaticMarkup(
-      <FormField label="Nominal" htmlFor="nominal-input" required error="Nominal wajib diisi">
-        <CurrencyInput value="" onValueChange={() => {}} />
-      </FormField>,
+      <Field data-invalid>
+        <FieldLabel htmlFor="nominal-input" required>
+          Nominal
+        </FieldLabel>
+        <CurrencyInput
+          id="nominal-input"
+          value=""
+          aria-required
+          aria-invalid
+          aria-describedby="nominal-input-error"
+          onValueChange={() => {}}
+        />
+        <FieldError id="nominal-input-error">Nominal wajib diisi</FieldError>
+      </Field>,
     )
 
     expect(html).toContain('for="nominal-input"')
@@ -59,6 +70,8 @@ describe('CurrencyInput', () => {
     expect(html).toContain('aria-required="true"')
     expect(html).toContain('aria-invalid="true"')
     expect(html).toContain('aria-describedby="nominal-input-error"')
+    expect(html).toContain('id="nominal-input-error"')
+    expect(html).toContain('Nominal wajib diisi')
   })
 
   it('renders optional endAddon inside inline-end InputGroupAddon', () => {

@@ -1,6 +1,7 @@
 import type { AvatarPresetIdDTO, MeResponseDTO } from '@starter/shared/auth'
+import { useForm } from '@tanstack/react-form'
 import { useQueryClient } from '@tanstack/react-query'
-import { useId, useRef, useState, type ChangeEvent, type FormEvent } from 'react'
+import { useEffect, useId, useRef, useState, type ChangeEvent } from 'react'
 import { z } from 'zod/v4-mini'
 import type { StatusNoticeTone } from '@/components/ui/states'
 import {
@@ -20,17 +21,38 @@ export type ProfileNoticeState = {
   detail?: string
 }
 
-export type ProfileAccountFormErrors = {
-  fullName?: string
-  email?: string
-}
-
-export type ProfilePasswordFormErrors = {
-  newPassword?: string
-  confirmPassword?: string
-}
-
 const EmailInputSchema = z.email()
+
+const ProfileAccountSchema = z.object({
+  fullName: z
+    .string()
+    .check(
+      z.trim(),
+      z.minLength(1, 'Nama lengkap wajib diisi.'),
+      z.maxLength(120, 'Nama lengkap maksimal 120 karakter.'),
+    ),
+  email: z.string().check(
+    z.trim(),
+    z.toLowerCase(),
+    z.minLength(1, 'Email wajib diisi.'),
+    z.refine(
+      (value) => value.length === 0 || EmailInputSchema.safeParse(value).success,
+      'Format email tidak valid.',
+    ),
+  ),
+})
+
+const ProfilePasswordSchema = z
+  .object({
+    newPassword: z.string().check(z.minLength(8, 'Kata sandi baru minimal 8 karakter.')),
+    confirmPassword: z.string(),
+  })
+  .check(
+    z.refine((value) => value.confirmPassword === value.newPassword, {
+      path: ['confirmPassword'],
+      error: 'Konfirmasi kata sandi tidak cocok.',
+    }),
+  )
 
 function resolveErrorMessage(error: unknown, fallback: string): string {
   return error instanceof Error && error.message.trim().length > 0 ? error.message : fallback
@@ -54,27 +76,81 @@ export function useProfileSettings() {
   const [isUploadingAvatar, setIsUploadingAvatar] = useState(false)
   const [isDeletingAvatar, setIsDeletingAvatar] = useState(false)
 
-  const [fullName, setFullName] = useState(me.user.fullName ?? '')
-  const [email, setEmail] = useState(me.user.email)
-  const [accountErrors, setAccountErrors] = useState<ProfileAccountFormErrors>({})
   const [accountNotice, setAccountNotice] = useState<ProfileNoticeState | null>(null)
-  const [isSavingAccount, setIsSavingAccount] = useState(false)
-
-  const [newPassword, setNewPassword] = useState('')
-  const [confirmPassword, setConfirmPassword] = useState('')
-  const [passwordErrors, setPasswordErrors] = useState<ProfilePasswordFormErrors>({})
   const [passwordNotice, setPasswordNotice] = useState<ProfileNoticeState | null>(null)
-  const [isSavingPassword, setIsSavingPassword] = useState(false)
 
-  const [prevUserIdentity, setPrevUserIdentity] = useState(
-    () => `${me.user.email}\0${me.user.fullName ?? ''}`,
-  )
-  const currentUserIdentity = `${me.user.email}\0${me.user.fullName ?? ''}`
-  if (currentUserIdentity !== prevUserIdentity) {
-    setPrevUserIdentity(currentUserIdentity)
-    setFullName(me.user.fullName ?? '')
-    setEmail(me.user.email)
-  }
+  const accountForm = useForm({
+    defaultValues: { fullName: me.user.fullName ?? '', email: me.user.email },
+    validators: { onSubmit: ProfileAccountSchema },
+    onSubmit: async ({ value }) => {
+      const trimmedName = value.fullName.trim()
+      const trimmedEmail = value.email.trim().toLowerCase()
+      setAccountNotice(null)
+
+      try {
+        const emailChanged = trimmedEmail !== me.user.email.trim().toLowerCase()
+        let requiresConfirmation = false
+
+        if (emailChanged) {
+          const authResult = await updateAuthEmail(trimmedEmail)
+          requiresConfirmation = authResult.requiresConfirmation
+        }
+
+        const updatedMe = await submitProfileUpdate({
+          fullName: trimmedName,
+          email: trimmedEmail,
+        })
+        syncProfileState(updatedMe)
+
+        setAccountNotice(
+          requiresConfirmation
+            ? {
+                tone: 'ok',
+                text: 'Detail akun disimpan.',
+                detail:
+                  'Tautan konfirmasi telah dikirim ke email baru Anda. Buka tautan tersebut untuk menyelesaikan perubahan email.',
+              }
+            : {
+                tone: 'ok',
+                text: 'Detail akun berhasil diperbarui.',
+              },
+        )
+      } catch (error) {
+        setAccountNotice({
+          tone: 'error',
+          text: resolveErrorMessage(error, 'Gagal menyimpan detail akun.'),
+        })
+      }
+    },
+  })
+
+  const passwordForm = useForm({
+    defaultValues: { newPassword: '', confirmPassword: '' },
+    validators: { onSubmit: ProfilePasswordSchema },
+    onSubmit: async ({ value, formApi }) => {
+      setPasswordNotice(null)
+
+      try {
+        await updateAuthPassword(value.newPassword)
+        formApi.reset()
+        setPasswordNotice({
+          tone: 'ok',
+          text: 'Kata sandi berhasil diperbarui.',
+        })
+      } catch (error) {
+        setPasswordNotice({
+          tone: 'error',
+          text: resolveErrorMessage(error, 'Gagal memperbarui kata sandi.'),
+        })
+      }
+    },
+  })
+
+  const currentFullName = me.user.fullName ?? ''
+  const currentEmail = me.user.email
+  useEffect(() => {
+    accountForm.reset({ fullName: currentFullName, email: currentEmail })
+  }, [accountForm, currentFullName, currentEmail])
 
   const isAvatarBusy = pendingPreset !== null || isUploadingAvatar || isDeletingAvatar
 
@@ -165,110 +241,6 @@ export function useProfileSettings() {
     }
   }
 
-  async function saveAccountDetails(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault()
-
-    const trimmedName = fullName.trim()
-    const trimmedEmail = email.trim().toLowerCase()
-    const nextErrors: ProfileAccountFormErrors = {}
-
-    if (trimmedName.length === 0) {
-      nextErrors.fullName = 'Nama lengkap wajib diisi.'
-    } else if (trimmedName.length > 120) {
-      nextErrors.fullName = 'Nama lengkap maksimal 120 karakter.'
-    }
-
-    if (trimmedEmail.length === 0) {
-      nextErrors.email = 'Email wajib diisi.'
-    } else if (!EmailInputSchema.safeParse(trimmedEmail).success) {
-      nextErrors.email = 'Format email tidak valid.'
-    }
-
-    if (nextErrors.fullName || nextErrors.email) {
-      setAccountErrors(nextErrors)
-      return
-    }
-
-    setIsSavingAccount(true)
-    setAccountErrors({})
-    setAccountNotice(null)
-
-    try {
-      const emailChanged = trimmedEmail !== me.user.email.trim().toLowerCase()
-      let requiresConfirmation = false
-
-      if (emailChanged) {
-        const authResult = await updateAuthEmail(trimmedEmail)
-        requiresConfirmation = authResult.requiresConfirmation
-      }
-
-      const updatedMe = await submitProfileUpdate({
-        fullName: trimmedName,
-        email: trimmedEmail,
-      })
-      syncProfileState(updatedMe)
-
-      setAccountNotice(
-        requiresConfirmation
-          ? {
-              tone: 'ok',
-              text: 'Detail akun disimpan.',
-              detail:
-                'Tautan konfirmasi telah dikirim ke email baru Anda. Buka tautan tersebut untuk menyelesaikan perubahan email.',
-            }
-          : {
-              tone: 'ok',
-              text: 'Detail akun berhasil diperbarui.',
-            },
-      )
-    } catch (error) {
-      setAccountNotice({
-        tone: 'error',
-        text: resolveErrorMessage(error, 'Gagal menyimpan detail akun.'),
-      })
-    } finally {
-      setIsSavingAccount(false)
-    }
-  }
-
-  async function changeAccountPassword(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault()
-
-    const nextErrors: ProfilePasswordFormErrors = {}
-    if (newPassword.length < 8) {
-      nextErrors.newPassword = 'Kata sandi baru minimal 8 karakter.'
-    }
-    if (confirmPassword !== newPassword) {
-      nextErrors.confirmPassword = 'Konfirmasi kata sandi tidak cocok.'
-    }
-
-    if (nextErrors.newPassword || nextErrors.confirmPassword) {
-      setPasswordErrors(nextErrors)
-      return
-    }
-
-    setIsSavingPassword(true)
-    setPasswordErrors({})
-    setPasswordNotice(null)
-
-    try {
-      await updateAuthPassword(newPassword)
-      setNewPassword('')
-      setConfirmPassword('')
-      setPasswordNotice({
-        tone: 'ok',
-        text: 'Kata sandi berhasil diperbarui.',
-      })
-    } catch (error) {
-      setPasswordNotice({
-        tone: 'error',
-        text: resolveErrorMessage(error, 'Gagal memperbarui kata sandi.'),
-      })
-    } finally {
-      setIsSavingPassword(false)
-    }
-  }
-
   return {
     me,
     role,
@@ -280,16 +252,10 @@ export function useProfileSettings() {
     isUploadingAvatar,
     isDeletingAvatar,
     isAvatarBusy,
-    fullName,
-    email,
-    accountErrors,
+    accountForm,
     accountNotice,
-    isSavingAccount,
-    newPassword,
-    confirmPassword,
-    passwordErrors,
+    passwordForm,
     passwordNotice,
-    isSavingPassword,
     dismissAvatarNotice: () => setAvatarNotice(null),
     dismissAccountNotice: () => setAccountNotice(null),
     dismissPasswordNotice: () => setPasswordNotice(null),
@@ -297,23 +263,5 @@ export function useProfileSettings() {
     selectPresetAvatar,
     uploadAvatarFile,
     removeCustomAvatar,
-    updateFullName: (value: string) => {
-      setFullName(value)
-      setAccountErrors((prev) => ({ ...prev, fullName: undefined }))
-    },
-    updateEmail: (value: string) => {
-      setEmail(value)
-      setAccountErrors((prev) => ({ ...prev, email: undefined }))
-    },
-    updateNewPassword: (value: string) => {
-      setNewPassword(value)
-      setPasswordErrors((prev) => ({ ...prev, newPassword: undefined }))
-    },
-    updateConfirmPassword: (value: string) => {
-      setConfirmPassword(value)
-      setPasswordErrors((prev) => ({ ...prev, confirmPassword: undefined }))
-    },
-    saveAccountDetails,
-    changeAccountPassword,
   }
 }
