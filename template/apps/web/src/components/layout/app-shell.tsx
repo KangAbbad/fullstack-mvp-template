@@ -17,9 +17,8 @@ import { Separator } from '@/components/ui/separator'
 import { SidebarInset, SidebarProvider, SidebarTrigger } from '@/components/ui/sidebar'
 import { isNavActive, pageTitle, visibleNav } from '@/lib/access'
 import { STARTER_TYPE, type StarterArchetype } from '@/lib/starter-type'
+import { readStoredTheme } from '@/lib/theme'
 import { uiStore } from '@/stores/ui'
-
-const THEME_STORAGE_KEY = 'starter-app:theme'
 
 function resolveSubRouteInfo(
   pathname: string,
@@ -57,38 +56,35 @@ export function AppShell({
 
   useEffect(() => {
     if (typeof window === 'undefined') return
-    try {
-      const savedTheme = window.localStorage.getItem(THEME_STORAGE_KEY)
-      if (savedTheme === 'light' || savedTheme === 'dark') {
-        uiStore.theme.set(savedTheme)
-      }
-    } catch {
-      // Ignore storage access errors.
+    const savedTheme = readStoredTheme(window.localStorage)
+    if (savedTheme) {
+      uiStore.theme.set(savedTheme)
     }
   }, [])
 
   const sectionTitle = pageTitle(activePathname)
   const subRoute = resolveSubRouteInfo(activePathname)
-  const breadcrumbTrail = subRoute ? (
-    <>
-      <BreadcrumbItem className="hidden md:inline-flex">
-        <BreadcrumbLink
-          render={<Link to={subRoute.parentTo} />}
-          className="inline-flex min-h-6 items-center"
-        >
-          {sectionTitle}
-        </BreadcrumbLink>
-      </BreadcrumbItem>
-      <BreadcrumbSeparator className="hidden md:inline-flex" />
+  const breadcrumbTrail =
+    subRoute && sectionTitle !== subRoute.label ? (
+      <>
+        <BreadcrumbItem className="hidden md:inline-flex">
+          <BreadcrumbLink
+            render={<Link to={subRoute.parentTo} />}
+            className="inline-flex min-h-6 items-center"
+          >
+            {sectionTitle}
+          </BreadcrumbLink>
+        </BreadcrumbItem>
+        <BreadcrumbSeparator className="hidden md:inline-flex" />
+        <BreadcrumbItem className="min-w-0">
+          <BreadcrumbPage className="truncate">{subRoute.label}</BreadcrumbPage>
+        </BreadcrumbItem>
+      </>
+    ) : (
       <BreadcrumbItem className="min-w-0">
-        <BreadcrumbPage className="truncate">{subRoute.label}</BreadcrumbPage>
+        <BreadcrumbPage className="truncate">{sectionTitle}</BreadcrumbPage>
       </BreadcrumbItem>
-    </>
-  ) : (
-    <BreadcrumbItem className="min-w-0">
-      <BreadcrumbPage className="truncate">{sectionTitle}</BreadcrumbPage>
-    </BreadcrumbItem>
-  )
+    )
 
   if (archetype === 'minimal') {
     const nav = visibleNav(role)

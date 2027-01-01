@@ -67,10 +67,10 @@ const SCRIM_STYLE: CSSProperties = {
 }
 
 const PRIMARY_ACTION_CLASS =
-  'h-12 min-w-48 rounded-full border border-[color-mix(in_oklab,var(--primary)_68%,black)] bg-[color-mix(in_oklab,var(--primary)_82%,black)] px-9 text-[15px] font-semibold text-primary-foreground shadow-sm transition-colors hover:bg-[color-mix(in_oklab,var(--primary)_72%,black)] hover:text-primary-foreground active:bg-[color-mix(in_oklab,var(--primary)_66%,black)] focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background active:translate-y-px dark:border-white/15 dark:bg-[color-mix(in_oklab,var(--primary)_86%,black)] dark:text-white dark:hover:bg-[color-mix(in_oklab,var(--primary)_96%,white_4%)] dark:hover:text-white dark:active:bg-[color-mix(in_oklab,var(--primary)_80%,black)] dark:focus-visible:ring-white/60 dark:focus-visible:ring-offset-[#060709]'
+  'h-12 min-w-48 rounded-full border border-[color-mix(in_oklab,var(--primary)_68%,black)] bg-[color-mix(in_oklab,var(--primary)_82%,black)] px-9 text-[15px] font-semibold text-primary-foreground shadow-sm transition-colors hover:bg-[color-mix(in_oklab,var(--primary)_72%,black)] hover:text-primary-foreground active:bg-[color-mix(in_oklab,var(--primary)_66%,black)] focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background active:translate-y-px dark:border-white/15 dark:bg-[color-mix(in_oklab,var(--primary)_86%,black)] dark:text-white dark:hover:bg-[color-mix(in_oklab,var(--primary)_96%,white_4%)] dark:hover:text-white dark:active:bg-[color-mix(in_oklab,var(--primary)_80%,black)] dark:focus-visible:ring-white/60 dark:focus-visible:ring-offset-[var(--error-canvas)]'
 
 const SECONDARY_ACTION_CLASS =
-  'h-12 min-w-44 rounded-full border border-border bg-background/80 px-8 text-[15px] font-semibold text-foreground shadow-xs backdrop-blur-xs transition-colors hover:bg-muted hover:text-foreground active:bg-muted/80 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background active:translate-y-px dark:border-white/20 dark:bg-white/5 dark:text-white dark:hover:bg-white/10 dark:hover:text-white dark:active:bg-white/15 dark:focus-visible:ring-white/60 dark:focus-visible:ring-offset-[#060709]'
+  'h-12 min-w-44 rounded-full border border-border bg-background/80 px-8 text-[15px] font-semibold text-foreground shadow-xs backdrop-blur-xs transition-colors hover:bg-muted hover:text-foreground active:bg-muted/80 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background active:translate-y-px dark:border-white/20 dark:bg-white/5 dark:text-white dark:hover:bg-white/10 dark:hover:text-white dark:active:bg-white/15 dark:focus-visible:ring-white/60 dark:focus-visible:ring-offset-[var(--error-canvas)]'
 
 const TRANSIENT_ERROR_STATUSES = new Set([408, 429, 500, 502, 503, 504])
 
@@ -99,7 +99,7 @@ export function StatusWaveBackground({ className }: { className?: string }) {
     <div
       aria-hidden="true"
       className={cn(
-        'pointer-events-none absolute inset-0 overflow-hidden select-none [--error-scrim:var(--background)] dark:[--error-scrim:#060709]',
+        'pointer-events-none absolute inset-0 overflow-hidden select-none [--error-scrim:var(--background)] dark:[--error-scrim:var(--error-canvas)]',
         className,
       )}
     >
@@ -274,7 +274,7 @@ export function ErrorPage({
   const detailLabel = locale === 'en' ? 'Technical details' : 'Detail teknis'
 
   const containerClassName = cn(
-    'relative flex w-full flex-col items-center justify-center overflow-hidden bg-background px-6 py-16 text-center text-foreground dark:bg-[#060709] dark:text-white',
+    'relative flex w-full flex-col items-center justify-center overflow-hidden bg-background px-6 py-16 text-center text-foreground dark:bg-[var(--error-canvas)] dark:text-white',
     embedded ? 'min-h-[calc(100svh-10rem)] rounded-3xl border border-border' : 'min-h-svh',
     className,
   )
