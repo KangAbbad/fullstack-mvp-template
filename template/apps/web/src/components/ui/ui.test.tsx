@@ -22,7 +22,20 @@ import {
   DrawerTitle,
   DrawerTrigger,
 } from './drawer'
-import { FormField } from './field'
+import {
+  Field,
+  FieldContent,
+  FieldDescription,
+  FieldError,
+  FieldGroup,
+  FieldLabel,
+  FieldLegend,
+  FieldSeparator,
+  FieldSet,
+  FieldTitle,
+  FormErrorAlert,
+  FormField,
+} from './field'
 import { Input } from './input'
 import {
   InputGroup,
@@ -1069,5 +1082,76 @@ describe('UI Design System components', () => {
     expect(openMobileHtml).toContain('aria-haspopup="dialog"')
     expect(openMobileHtml).toContain('Buka bawah')
     expect(openMobileHtml).not.toContain('data-slot="drawer-popup"')
+  })
+
+  it('renders official shadcn Field primitives with orientation, required label, and deduplicated FieldError', () => {
+    const html = renderToStaticMarkup(
+      <FieldSet>
+        <FieldLegend variant="legend">Profil</FieldLegend>
+        <FieldDescription>Informasi dasar akun Anda.</FieldDescription>
+        <FieldGroup>
+          <Field orientation="horizontal" data-invalid="true">
+            <FieldContent>
+              <FieldLabel htmlFor="email-field" required>
+                Email
+              </FieldLabel>
+              <FieldTitle>Alamat utama</FieldTitle>
+              <FieldDescription>Gunakan email aktif.</FieldDescription>
+            </FieldContent>
+            <Input id="email-field" aria-invalid defaultValue="" />
+            <FieldError
+              errors={[
+                undefined,
+                { message: 'Email wajib diisi' },
+                'Email wajib diisi',
+                { message: 'Format email salah' },
+              ]}
+            />
+          </Field>
+          <FieldSeparator>Atau</FieldSeparator>
+          <Field orientation="responsive">
+            <FieldLabel htmlFor="note-field">Catatan</FieldLabel>
+            <Input id="note-field" defaultValue="" />
+            <FieldError>Error manual</FieldError>
+          </Field>
+          <Field>
+            <FieldError errors={[undefined, { message: '   ' }]} />
+          </Field>
+        </FieldGroup>
+        <FormErrorAlert message="Gagal menyimpan." />
+      </FieldSet>,
+    )
+
+    expect(html).toContain('data-slot="field-set"')
+    expect(html).toContain('data-slot="field-legend"')
+    expect(html).toContain('data-variant="legend"')
+    expect(html).toContain('data-slot="field-group"')
+    expect(html).toContain('data-slot="field"')
+    expect(html).toContain('data-orientation="horizontal"')
+    expect(html).toContain('data-orientation="responsive"')
+    expect(html).toContain('data-invalid="true"')
+    expect(html).toContain('data-slot="field-content"')
+    expect(html).toContain('data-slot="field-label"')
+    expect(html).toContain('for="email-field"')
+    expect(html).toContain('*')
+    expect(html).toContain('data-slot="field-description"')
+    expect(html).toContain('data-slot="field-separator"')
+    expect(html).toContain('data-content="true"')
+    expect(html).toContain('data-slot="field-separator-content"')
+    expect(html).toContain('Atau')
+    expect((html.match(/Email wajib diisi/g) ?? []).length).toBe(1)
+    expect(html).toContain('<li')
+    expect(html).toContain('Format email salah')
+    expect(html).toContain('Error manual')
+    expect(html).toContain('Gagal menyimpan.')
+    expect((html.match(/data-slot="field-error"/g) ?? []).length).toBe(2)
+
+    const singleErrorHtml = renderToStaticMarkup(
+      <FieldError errors={[{ message: 'Wajib diisi' }, 'Wajib diisi']} />,
+    )
+    expect(singleErrorHtml).toContain('role="alert"')
+    expect(singleErrorHtml).toContain('data-slot="field-error"')
+    expect(singleErrorHtml).toContain('Wajib diisi')
+    expect(singleErrorHtml).not.toContain('<ul')
   })
 })
