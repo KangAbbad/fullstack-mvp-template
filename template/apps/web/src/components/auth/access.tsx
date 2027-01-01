@@ -3,9 +3,10 @@ import { CreateOrganizationInputSchema } from '@starter/shared/contracts'
 import { getMessages, type AppLocale } from '@starter/shared/i18n'
 import { useForm, useStore } from '@tanstack/react-form'
 import { useQueryClient, type QueryClient } from '@tanstack/react-query'
-import { Link, useNavigate } from '@tanstack/react-router'
-import { Building2Icon, ShieldAlertIcon } from 'lucide-react'
+import { useNavigate } from '@tanstack/react-router'
+import { Building2Icon } from 'lucide-react'
 import { useId, useState, type ReactNode } from 'react'
+import { ErrorPage } from '@/components/layout/error-page'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Field, FieldError, FieldGroup, FieldLabel, FormErrorAlert } from '@/components/ui/field'
@@ -403,24 +404,5 @@ export function NoOrganizationAccess({
 }
 
 export function Forbidden() {
-  return (
-    <div className="mx-auto max-w-lg py-10 sm:py-14">
-      <Card className="p-6 sm:p-8">
-        <div className="mb-4 flex size-12 items-center justify-center rounded-4xl bg-destructive-soft text-destructive">
-          <ShieldAlertIcon aria-hidden="true" className="size-6" />
-        </div>
-        <h1 className="font-display text-2xl font-bold tracking-[-0.02em] text-foreground">
-          Anda tidak punya akses
-        </h1>
-        <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
-          Halaman ini tidak tersedia untuk peran Anda.
-        </p>
-        <div className="mt-6">
-          <Button render={<Link to="/" />} className="px-6">
-            Kembali ke dasbor
-          </Button>
-        </div>
-      </Card>
-    </div>
-  )
+  return <ErrorPage status={403} embedded />
 }
