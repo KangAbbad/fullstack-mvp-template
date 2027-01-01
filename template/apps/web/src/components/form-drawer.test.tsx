@@ -1,6 +1,160 @@
+import { createRef, type ReactNode } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
-import { describe, expect, it } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { Button } from '@/components/ui/button'
+
+type RecordedDrawerCall = {
+  open?: boolean
+  defaultOpen?: boolean
+  modal?: boolean | 'trap-focus'
+  disablePointerDismissal?: boolean
+  swipeDirection?: 'down' | 'right' | 'left' | 'up'
+  showSwipeHandle?: boolean
+  onOpenChange?: (open: boolean, eventDetails?: unknown) => void
+  onOpenChangeComplete?: (open: boolean) => void
+}
+
+type RecordedDrawerContentCall = {
+  className?: string
+  initialFocus?: unknown
+}
+
+const mockState = vi.hoisted(() => ({
+  isMobile: false,
+  renderInline: false,
+  drawerCalls: [] as RecordedDrawerCall[],
+  contentCalls: [] as RecordedDrawerContentCall[],
+}))
+
+vi.mock('@/hooks/use-mobile', () => ({
+  useIsMobile: () => mockState.isMobile,
+}))
+
+vi.mock('@/components/ui/drawer', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('@/components/ui/drawer')>()
+
+  function Drawer(props: Parameters<typeof actual.Drawer>[0]) {
+    mockState.drawerCalls.push({
+      open: props.open,
+      defaultOpen: props.defaultOpen,
+      modal: props.modal,
+      disablePointerDismissal: props.disablePointerDismissal,
+      swipeDirection: props.swipeDirection,
+      showSwipeHandle: props.showSwipeHandle,
+      onOpenChange: props.onOpenChange as RecordedDrawerCall['onOpenChange'],
+      onOpenChangeComplete: props.onOpenChangeComplete,
+    })
+
+    if (!mockState.renderInline) {
+      return <actual.Drawer {...props} />
+    }
+
+    return (
+      <div
+        data-slot="mock-drawer"
+        data-swipe-direction={props.swipeDirection}
+        data-show-swipe-handle={String(Boolean(props.showSwipeHandle))}
+        data-disable-pointer-dismissal={String(Boolean(props.disablePointerDismissal))}
+      >
+        {typeof props.children === 'function' ? null : props.children}
+      </div>
+    )
+  }
+
+  function DrawerContent(props: Parameters<typeof actual.DrawerContent>[0]) {
+    mockState.contentCalls.push({
+      className: typeof props.className === 'string' ? props.className : undefined,
+      initialFocus: props.initialFocus,
+    })
+
+    if (!mockState.renderInline) {
+      return <actual.DrawerContent {...props} />
+    }
+
+    return (
+      <div data-slot="mock-drawer-content" className={props.className as string | undefined}>
+        {props.children}
+      </div>
+    )
+  }
+
+  function DrawerHeader({ className, children }: { className?: string; children?: ReactNode }) {
+    if (!mockState.renderInline) {
+      return <actual.DrawerHeader className={className}>{children}</actual.DrawerHeader>
+    }
+    return (
+      <div data-slot="drawer-header" className={className}>
+        {children}
+      </div>
+    )
+  }
+
+  function DrawerFooter({ className, children }: { className?: string; children?: ReactNode }) {
+    if (!mockState.renderInline) {
+      return <actual.DrawerFooter className={className}>{children}</actual.DrawerFooter>
+    }
+    return (
+      <div data-slot="drawer-footer" className={className}>
+        {children}
+      </div>
+    )
+  }
+
+  function DrawerTitle({ className, children }: { className?: string; children?: ReactNode }) {
+    if (!mockState.renderInline) {
+      return <actual.DrawerTitle className={className}>{children}</actual.DrawerTitle>
+    }
+    return (
+      <h2 data-slot="drawer-title" className={className}>
+        {children}
+      </h2>
+    )
+  }
+
+  function DrawerDescription({
+    className,
+    children,
+  }: {
+    className?: string
+    children?: ReactNode
+  }) {
+    if (!mockState.renderInline) {
+      return <actual.DrawerDescription className={className}>{children}</actual.DrawerDescription>
+    }
+    return (
+      <p data-slot="drawer-description" className={className}>
+        {children}
+      </p>
+    )
+  }
+
+  function DrawerClose(props: Parameters<typeof actual.DrawerClose>[0]) {
+    if (!mockState.renderInline) {
+      return <actual.DrawerClose {...props} />
+    }
+    return <>{props.render ?? props.children}</>
+  }
+
+  function DrawerTrigger(props: Parameters<typeof actual.DrawerTrigger>[0]) {
+    if (!mockState.renderInline) {
+      return <actual.DrawerTrigger {...props} />
+    }
+    return <>{props.render ?? props.children}</>
+  }
+
+  return {
+    ...actual,
+    Drawer,
+    DrawerClose,
+    DrawerContent,
+    DrawerDescription,
+    DrawerFooter,
+    DrawerHeader,
+    DrawerTitle,
+    DrawerTrigger,
+  }
+})
+
 import {
   DEFAULT_FORM_DRAWER_SIZE,
   FormDrawer,
@@ -9,7 +163,23 @@ import {
   resolveDrawerBehavior,
 } from './form-drawer'
 
+function withInlineDrawer<T>(fn: () => T): T {
+  mockState.renderInline = true
+  try {
+    return fn()
+  } finally {
+    mockState.renderInline = false
+  }
+}
+
 describe('FormDrawer', () => {
+  beforeEach(() => {
+    mockState.isMobile = false
+    mockState.renderInline = false
+    mockState.drawerCalls = []
+    mockState.contentCalls = []
+  })
+
   it('resolves desktop/tablet to right drawer without swipe handle and mobile to bottom drawer with swipe handle', () => {
     expect(DEFAULT_FORM_DRAWER_SIZE).toBe('default')
     expect(resolveDrawerBehavior(false)).toEqual({
@@ -150,5 +320,127 @@ describe('FormDrawer', () => {
     expect(nestedTriggerHtml).toContain('data-slot="drawer-trigger"')
     expect(nestedTriggerHtml).toContain('aria-haspopup="dialog"')
     expect(nestedTriggerHtml).toContain('Lanjut ke detail')
+  })
+
+  it('forwards desktop and mobile behavior, size classes, stepLabel, and dismissal/focus props', () => {
+    const focusRef = createRef<HTMLElement>()
+    const onOpenChange = vi.fn()
+    const onOpenChangeComplete = vi.fn()
+
+    const desktopHtml = withInlineDrawer(() =>
+      renderToStaticMarkup(
+        <FormDrawer
+          open
+          modal="trap-focus"
+          disablePointerDismissal
+          onOpenChange={onOpenChange}
+          onOpenChangeComplete={onOpenChangeComplete}
+          title="Detail akun"
+          description="Periksa informasi lengkap."
+          stepLabel="Langkah 1 dari 2"
+          initialFocusRef={focusRef}
+          footer={<FormDrawerFooter formId="acc-form" submitLabel="Simpan" onCancel={() => {}} />}
+        >
+          <form id="acc-form">Konten</form>
+        </FormDrawer>,
+      ),
+    )
+
+    expect(mockState.drawerCalls[0]).toMatchObject({
+      open: true,
+      modal: 'trap-focus',
+      disablePointerDismissal: true,
+      swipeDirection: 'right',
+      showSwipeHandle: false,
+      onOpenChangeComplete,
+    })
+    mockState.drawerCalls[0]?.onOpenChange?.(false, { reason: 'escape-key' })
+    expect(onOpenChange).toHaveBeenCalledWith(false)
+    expect(mockState.contentCalls[0]?.initialFocus).toBe(focusRef)
+    expect(mockState.contentCalls[0]?.className).toContain('sm:[--drawer-content-width:28rem]')
+    expect(mockState.contentCalls[0]?.className).toContain(
+      'data-[swipe-axis=y]:[--drawer-content-max-height:calc(100dvh-3rem)]',
+    )
+    expect(desktopHtml).toContain('data-slot="form-drawer-step"')
+    expect(desktopHtml).toContain('Langkah 1 dari 2')
+    expect(desktopHtml).toContain('Detail akun')
+    expect(desktopHtml).toContain('Periksa informasi lengkap.')
+    expect(desktopHtml).toContain('aria-label="Tutup panel"')
+    expect(desktopHtml).toContain('data-slot="drawer-body"')
+    expect(desktopHtml).toContain('data-slot="drawer-footer"')
+    expect(desktopHtml).toContain('form="acc-form"')
+
+    mockState.isMobile = true
+    mockState.drawerCalls = []
+    mockState.contentCalls = []
+
+    const sizeExpectations = [
+      ['default', '28rem'],
+      ['lg', '36rem'],
+      ['xl', '44rem'],
+    ] as const
+
+    for (const [size, width] of sizeExpectations) {
+      withInlineDrawer(() =>
+        renderToStaticMarkup(
+          <FormDrawer open title={`Panel ${size}`} size={size}>
+            <p>Isi</p>
+          </FormDrawer>,
+        ),
+      )
+
+      const drawerCall = mockState.drawerCalls.at(-1)
+      const contentCall = mockState.contentCalls.at(-1)
+      expect(drawerCall).toMatchObject({
+        open: true,
+        modal: true,
+        swipeDirection: 'down',
+        showSwipeHandle: true,
+      })
+      expect(drawerCall?.disablePointerDismissal).toBeUndefined()
+      expect(contentCall?.className).toContain(`sm:[--drawer-content-width:${width}]`)
+    }
+  })
+
+  it('aligns NestedFormDrawer direction, swipe handle, size, and stepLabel with parent FormDrawer', () => {
+    for (const [isMobile, expectedDirection, expectedHandle] of [
+      [false, 'right', false],
+      [true, 'down', true],
+    ] as const) {
+      mockState.isMobile = isMobile
+      mockState.drawerCalls = []
+      mockState.contentCalls = []
+
+      const html = withInlineDrawer(() =>
+        renderToStaticMarkup(
+          <FormDrawer open title="Induk" size="lg">
+            <NestedFormDrawer
+              open
+              disablePointerDismissal
+              title="Anak"
+              stepLabel="Langkah 2 dari 2"
+              size="xl"
+            >
+              <p>Form langkah kedua</p>
+            </NestedFormDrawer>
+          </FormDrawer>,
+        ),
+      )
+
+      expect(mockState.drawerCalls).toHaveLength(2)
+      expect(mockState.drawerCalls[0]).toMatchObject({
+        swipeDirection: expectedDirection,
+        showSwipeHandle: expectedHandle,
+      })
+      expect(mockState.drawerCalls[1]).toMatchObject({
+        swipeDirection: expectedDirection,
+        showSwipeHandle: expectedHandle,
+        disablePointerDismissal: true,
+      })
+      expect(mockState.contentCalls[0]?.className).toContain('sm:[--drawer-content-width:36rem]')
+      expect(mockState.contentCalls[1]?.className).toContain('sm:[--drawer-content-width:44rem]')
+      expect(html).toContain('Langkah 2 dari 2')
+      expect(html).toContain('Form langkah kedua')
+    }
   })
 })

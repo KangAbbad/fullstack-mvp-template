@@ -6,7 +6,6 @@ import {
   useRef,
   useState,
   useSyncExternalStore,
-  type HTMLAttributes,
   type ReactNode,
   type RefObject,
 } from 'react'
@@ -252,10 +251,6 @@ export function Dialog({
   )
 }
 
-export function DialogFooter({ className, ...props }: HTMLAttributes<HTMLDivElement>) {
-  return <div className={cn('mt-6 flex flex-wrap justify-end gap-2', className)} {...props} />
-}
-
 export type ConfirmDeleteDialogProps = {
   open: boolean
   onOpenChange: (open: boolean) => void
@@ -355,43 +350,6 @@ export function ConfirmDeleteDialog({
         <p className="text-sm leading-relaxed text-muted-foreground">{resolvedImpactText}</p>
       </div>
     </Dialog>
-  )
-}
-
-export type FormDialogFooterProps = {
-  formId: string
-  submitLabel: string
-  cancelLabel?: string
-  loading?: boolean
-  disabled?: boolean
-  onCancel: () => void
-}
-
-/**
- * Standard cancel and submit button pair for form dialogs.
- */
-export function FormDialogFooter({
-  formId,
-  submitLabel,
-  cancelLabel = 'Batal',
-  loading = false,
-  disabled = false,
-  onCancel,
-}: FormDialogFooterProps) {
-  return (
-    <>
-      <Button
-        type="button"
-        variant="outline"
-        disabled={Boolean(loading || disabled)}
-        onClick={onCancel}
-      >
-        {cancelLabel}
-      </Button>
-      <Button type="submit" form={formId} loading={loading} disabled={disabled}>
-        {submitLabel}
-      </Button>
-    </>
   )
 }
 
