@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.1.47-beta.2](https://github.com/KangAbbad/fullstack-mvp-template/compare/v0.1.46-beta.2...v0.1.47-beta.2) (2027-01-01)
+
+
+### Features
+
+* **web:** align Toast UI with garasi.571 design and wire submit feedback ([#126](https://github.com/KangAbbad/fullstack-mvp-template/issues/126)) ([ff6255f](https://github.com/KangAbbad/fullstack-mvp-template/commit/ff6255f36e8000ade345f2c10d3449dc28f99828)), refs [#125](https://github.com/KangAbbad/fullstack-mvp-template/issues/125)
+
 ## [0.1.46-beta.2](https://github.com/KangAbbad/fullstack-mvp-template/compare/v0.1.45-beta.2...v0.1.46-beta.2) (2027-01-01)
 
 
