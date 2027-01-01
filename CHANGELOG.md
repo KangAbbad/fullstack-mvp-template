@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.1.42-beta.2](https://github.com/KangAbbad/fullstack-mvp-template/compare/v0.1.41-beta.2...v0.1.42-beta.2) (2027-01-01)
+
+
+### Features
+
+* **web:** redesign HTTP status error pages with theme-aware dashed-wave layout ([#100](https://github.com/KangAbbad/fullstack-mvp-template/issues/100)) ([fdc93d3](https://github.com/KangAbbad/fullstack-mvp-template/commit/fdc93d344a94f3a50789dc7f63cb06ce8d432cae)), refs [#99](https://github.com/KangAbbad/fullstack-mvp-template/issues/99)
+
 ## [0.1.41-beta.2](https://github.com/KangAbbad/fullstack-mvp-template/compare/v0.1.40-beta.2...v0.1.41-beta.2) (2027-01-01)
 
 
