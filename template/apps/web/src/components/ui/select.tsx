@@ -146,7 +146,7 @@ export function SelectContent({
         <SelectPrimitive.Popup
           data-slot="select-content"
           className={cn(
-            'relative max-h-(--available-height) max-w-(--available-width) min-w-(--anchor-width) origin-(--transform-origin) overflow-x-hidden overflow-y-auto rounded-tactile border border-border bg-popover p-1.5 text-popover-foreground shadow-[0_16px_40px_rgba(14,15,12,0.16)] duration-150 outline-none motion-reduce:animate-none data-open:animate-in data-open:fade-in-0 data-closed:animate-out data-closed:fade-out-0',
+            'relative flex max-h-(--available-height) max-w-(--available-width) min-w-(--anchor-width) origin-(--transform-origin) flex-col overflow-hidden rounded-tactile border border-border bg-popover p-1.5 text-popover-foreground shadow-[0_16px_40px_rgba(14,15,12,0.16)] duration-150 outline-none motion-reduce:animate-none data-open:animate-in data-open:fade-in-0 data-closed:animate-out data-closed:fade-out-0',
             alignItemWithTrigger === false &&
               'data-[side=bottom]:translate-y-1 data-[side=top]:-translate-y-1',
             className,
@@ -154,7 +154,10 @@ export function SelectContent({
           {...props}
         >
           <SelectScrollUpButton />
-          <SelectPrimitive.List data-slot="select-list" className="outline-none">
+          <SelectPrimitive.List
+            data-slot="select-list"
+            className="min-h-0 flex-1 scroll-fade-y overflow-x-hidden overflow-y-auto outline-none"
+          >
             {children}
           </SelectPrimitive.List>
           <SelectScrollDownButton />
@@ -217,7 +220,7 @@ export function SelectScrollUpButton({ className, ...props }: SelectScrollUpButt
     <SelectPrimitive.ScrollUpArrow
       data-slot="select-scroll-up-button"
       className={cn(
-        'sticky top-0 z-10 flex w-full cursor-default items-center justify-center bg-popover py-1 text-muted-foreground',
+        'z-10 flex w-full shrink-0 cursor-default items-center justify-center bg-popover py-1 text-muted-foreground',
         className,
       )}
       {...props}
@@ -234,7 +237,7 @@ export function SelectScrollDownButton({ className, ...props }: SelectScrollDown
     <SelectPrimitive.ScrollDownArrow
       data-slot="select-scroll-down-button"
       className={cn(
-        'sticky bottom-0 z-10 flex w-full cursor-default items-center justify-center bg-popover py-1 text-muted-foreground',
+        'z-10 flex w-full shrink-0 cursor-default items-center justify-center bg-popover py-1 text-muted-foreground',
         className,
       )}
       {...props}

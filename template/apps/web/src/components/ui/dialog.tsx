@@ -282,7 +282,7 @@ function DialogInnerContent({
       {display.children ? (
         <div
           data-slot="dialog-body"
-          className="min-h-0 flex-1 scrollbar-none overflow-y-auto px-6 py-4 sm:px-7 sm:py-5 [&::-webkit-scrollbar]:hidden"
+          className="min-h-0 flex-1 scroll-fade-y scrollbar-none overflow-y-auto px-6 py-4 sm:px-7 sm:py-5 [&::-webkit-scrollbar]:hidden"
         >
           {display.children}
         </div>
