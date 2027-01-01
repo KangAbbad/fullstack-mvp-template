@@ -1,5 +1,19 @@
 # Changelog
 
+## [0.1.41-beta.2](https://github.com/KangAbbad/fullstack-mvp-template/compare/v0.1.40-beta.2...v0.1.41-beta.2) (2027-01-01)
+
+
+### Features
+
+* **web:** add subtle static soda-bubble dots inside dialog signal pattern ([#95](https://github.com/KangAbbad/fullstack-mvp-template/issues/95)) ([0430181](https://github.com/KangAbbad/fullstack-mvp-template/commit/0430181a78bba2c1b713c246e2837f3fd5e734ee)), refs [#94](https://github.com/KangAbbad/fullstack-mvp-template/issues/94)
+* **web:** redesign Dialog, ConfirmDeleteDialog, and BlockedDeleteDialog ([#89](https://github.com/KangAbbad/fullstack-mvp-template/issues/89)) ([6f4b649](https://github.com/KangAbbad/fullstack-mvp-template/commit/6f4b64967ac959375914b08543e8fa2c280da079)), refs [#88](https://github.com/KangAbbad/fullstack-mvp-template/issues/88)
+
+
+### Bug Fixes
+
+* **web:** prominent signal rings, drop redundant close X, stack confirm summary ([#91](https://github.com/KangAbbad/fullstack-mvp-template/issues/91)) ([1f886ba](https://github.com/KangAbbad/fullstack-mvp-template/commit/1f886bab29d6b3515ba30b4f46a2e85be423ff97)), refs [#90](https://github.com/KangAbbad/fullstack-mvp-template/issues/90)
+* **web:** render signal emphasis pattern on default-layout Dialog headers ([#93](https://github.com/KangAbbad/fullstack-mvp-template/issues/93)) ([e123ecb](https://github.com/KangAbbad/fullstack-mvp-template/commit/e123ecbec2afe2fae621984f7ca2f69b480926ff)), refs [#92](https://github.com/KangAbbad/fullstack-mvp-template/issues/92)
+
 ## [0.1.40-beta.2](https://github.com/KangAbbad/fullstack-mvp-template/compare/v0.1.39-beta.2...v0.1.40-beta.2) (2027-01-01)
 
 
