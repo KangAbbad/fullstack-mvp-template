@@ -58,7 +58,7 @@ const usersCopy = {
     selfBadge: 'Anda',
     unnamed: 'Tanpa nama',
     addUser: 'Tambah pengguna',
-    deleteTitle: 'Hapus pengguna',
+    deleteTitle: 'Hapus pengguna?',
     defaultUserName: 'Pengguna',
     deleteImpact:
       'akan dicabut aksesnya dari organisasi ini. Akun yang tidak terhubung ke organisasi lain juga akan dihapus permanen.',
@@ -91,7 +91,7 @@ const usersCopy = {
     selfBadge: 'You',
     unnamed: 'Unnamed',
     addUser: 'Add user',
-    deleteTitle: 'Remove user',
+    deleteTitle: 'Remove user?',
     defaultUserName: 'User',
     deleteImpact:
       'will lose access to this organization. Accounts not linked to any other organization will also be permanently deleted.',
