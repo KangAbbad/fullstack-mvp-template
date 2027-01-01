@@ -102,7 +102,8 @@ describe('ErrorPage', () => {
     const html = renderToStaticMarkup(<ErrorPage status={403} locale="en" embedded />)
     expect(html).toContain('<section')
     expect(html).not.toContain('<main')
-    expect(html).toContain('rounded-3xl border border-border')
+    expect(html).toContain('rounded-none border border-border')
+    expect(html).not.toContain('rounded-3xl')
     expect(html).toContain(enErrors.actions.backToDashboard)
   })
 
@@ -167,6 +168,9 @@ describe('ErrorPage', () => {
       <ErrorPage status={500} locale="en" detail="TypeError: Cannot read properties of null" />,
     )
     expect(html).toContain('<details')
+    expect(html).toContain('rounded-tactile')
+    expect(html).not.toContain('rounded-2xl')
+    expect(html).not.toContain('rounded-full')
     expect(html).toContain('<summary')
     expect(html).toContain('Technical details')
     expect(html).toContain('<pre')
