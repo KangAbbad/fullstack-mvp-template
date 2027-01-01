@@ -63,6 +63,8 @@ const toneStyles: Record<
     halo: string
     badge: string
     rings: readonly [string, string, string, string]
+    bubbleFill: string
+    bubbleOutline: string
   }
 > = {
   default: {
@@ -74,16 +76,22 @@ const toneStyles: Record<
       'border-foreground/7',
       'border-foreground/4',
     ],
+    bubbleFill: 'bg-foreground/14',
+    bubbleOutline: 'border border-foreground/18 bg-foreground/6',
   },
   info: {
     halo: 'bg-info-soft/70',
     badge: 'border-info/25 bg-info-soft text-info',
     rings: ['border-info/25', 'border-info/18', 'border-info/12', 'border-info/6'],
+    bubbleFill: 'bg-info/20',
+    bubbleOutline: 'border border-info/24 bg-info/8',
   },
   warning: {
     halo: 'bg-warning-soft/70',
     badge: 'border-warning/25 bg-warning-soft text-warning',
     rings: ['border-warning/30', 'border-warning/20', 'border-warning/14', 'border-warning/7'],
+    bubbleFill: 'bg-warning/22',
+    bubbleOutline: 'border border-warning/26 bg-warning/10',
   },
   destructive: {
     halo: 'bg-destructive-soft/80',
@@ -94,10 +102,35 @@ const toneStyles: Record<
       'border-destructive/14',
       'border-destructive/8',
     ],
+    bubbleFill: 'bg-destructive/20',
+    bubbleOutline: 'border border-destructive/24 bg-destructive/8',
   },
 }
 
 const signalRingSizes = ['size-24', 'size-38', 'size-52', 'size-66'] as const
+
+const signalBubbles: readonly {
+  x: number
+  y: number
+  sizeClass: string
+  outlined?: boolean
+  opacityClass?: string
+}[] = [
+  // Inner band between halo (r=32) and ring 1 (r=48)
+  { x: 108, y: 92, sizeClass: 'size-1.5', opacityClass: 'opacity-80' },
+  { x: 164, y: 104, sizeClass: 'size-1', opacityClass: 'opacity-70' },
+  { x: 102, y: 160, sizeClass: 'size-1', opacityClass: 'opacity-75' },
+  { x: 160, y: 156, sizeClass: 'size-1.5', outlined: true, opacityClass: 'opacity-70' },
+  // Outer inner band between ring 1 (r=48) and ring 2 (r=76)
+  { x: 146, y: 68, sizeClass: 'size-2', outlined: true, opacityClass: 'opacity-65' },
+  { x: 112, y: 74, sizeClass: 'size-1', opacityClass: 'opacity-55' },
+  { x: 82, y: 86, sizeClass: 'size-1.5', opacityClass: 'opacity-65' },
+  { x: 66, y: 128, sizeClass: 'size-1', opacityClass: 'opacity-60' },
+  { x: 190, y: 122, sizeClass: 'size-1.5', opacityClass: 'opacity-60' },
+  { x: 124, y: 184, sizeClass: 'size-1', opacityClass: 'opacity-50' },
+  { x: 174, y: 174, sizeClass: 'size-1.5', outlined: true, opacityClass: 'opacity-55' },
+  { x: 80, y: 170, sizeClass: 'size-2', outlined: true, opacityClass: 'opacity-50' },
+]
 
 function DialogIcon({
   icon,
@@ -155,6 +188,20 @@ function DialogIcon({
             className={cn('absolute rounded-full border', ringSize, styles.rings[index])}
           />
         ))}
+        <span data-slot="dialog-signal-bubbles" className="contents">
+          {signalBubbles.map((bubble) => (
+            <span
+              key={`${bubble.x}-${bubble.y}`}
+              style={{ left: bubble.x, top: bubble.y }}
+              className={cn(
+                'absolute -translate-x-1/2 -translate-y-1/2 rounded-full',
+                bubble.sizeClass,
+                bubble.outlined ? styles.bubbleOutline : styles.bubbleFill,
+                bubble.opacityClass,
+              )}
+            />
+          ))}
+        </span>
       </div>
       {badge}
     </div>
