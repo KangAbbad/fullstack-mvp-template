@@ -14,7 +14,29 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { formatCurrency } from '@/lib/format'
+import { appLocale } from '@/lib/login'
 import { cn } from '@/lib/utils'
+
+const dialogCopy = {
+  id: {
+    closeDialog: 'Tutup dialog',
+    close: 'Tutup',
+    confirmDelete: 'Hapus',
+    cancel: 'Batal',
+    impactText: 'akan dihapus permanen.',
+    deleteSummary: 'Ringkasan penghapusan',
+    deactivate: 'Nonaktifkan',
+  },
+  en: {
+    closeDialog: 'Close dialog',
+    close: 'Close',
+    confirmDelete: 'Delete',
+    cancel: 'Cancel',
+    impactText: 'will be permanently deleted.',
+    deleteSummary: 'Deletion summary',
+    deactivate: 'Deactivate',
+  },
+} as const
 
 const emptySubscribe = () => () => {}
 
@@ -268,7 +290,7 @@ function DialogInnerContent({
             type="button"
             variant="outline"
             size="icon"
-            aria-label="Tutup dialog"
+            aria-label={dialogCopy[appLocale].closeDialog}
             className={cn(
               'relative z-10 shrink-0',
               centered && 'absolute top-3 right-3 sm:top-4 sm:right-4',
@@ -528,7 +550,8 @@ function resolveAmountSummary({
 }
 
 function resolveConfirmLabel(confirmLabel: string, title: string): string {
-  return confirmLabel === 'Hapus' && /^hapus\s+/i.test(title)
+  const defaultDelete = dialogCopy[appLocale].confirmDelete
+  return confirmLabel === defaultDelete && /^(?:hapus|delete)\s+/i.test(title)
     ? title.replace(/\?+$/, '').trim()
     : confirmLabel
 }
@@ -562,9 +585,9 @@ export function ConfirmDeleteDialog({
   amountMinor,
   amount,
   amountLabel,
-  impactText = 'akan dihapus permanen.',
-  confirmLabel = 'Hapus',
-  cancelLabel = 'Batal',
+  impactText = dialogCopy[appLocale].impactText,
+  confirmLabel = dialogCopy[appLocale].confirmDelete,
+  cancelLabel = dialogCopy[appLocale].cancel,
   loading = false,
   confirmText,
   confirmTextLabel,
@@ -638,7 +661,7 @@ export function ConfirmDeleteDialog({
     >
       <div className="space-y-4">
         <div className="rounded-tactile border border-border/60 bg-muted/40 px-4 py-3.5">
-          <span className="sr-only">Ringkasan penghapusan</span>
+          <span className="sr-only">{dialogCopy[appLocale].deleteSummary}</span>
           <div className="flex flex-col gap-1">
             <p className="min-w-0 text-sm leading-snug font-semibold break-words text-foreground">
               {itemName}
@@ -688,7 +711,7 @@ export function BlockedDeleteDialog({
   onOpenChange,
   title,
   description,
-  deactivateLabel = 'Nonaktifkan',
+  deactivateLabel = dialogCopy[appLocale].deactivate,
   loading = false,
   onDeactivate,
 }: BlockedDeleteDialogProps) {
@@ -709,7 +732,7 @@ export function BlockedDeleteDialog({
             disabled={loading}
             onClick={() => onOpenChange(false)}
           >
-            Tutup
+            {dialogCopy[appLocale].close}
           </Button>
           <Button type="button" loading={loading} onClick={onDeactivate}>
             {deactivateLabel}

@@ -226,3 +226,13 @@ Jangan pernah menaruh `DATABASE_URL`, token API pihak ketiga, atau secret lainny
   - Baris aktif (`NAMA_VAR=`) berarti **wajib** dan otomatis diperiksa oleh `__PACKAGE_MANAGER__ run setup:check` (tanpa mencetak nilainya).
   - Baris komentar (`# NAMA_VAR=`) berarti **opsional** karena layanan memakai fallback aman (misalnya console/dry-run pada `RESEND_API_KEY` bawaan).
 - **Production Worker:** Pasang setiap secret pihak ketiga langsung ke Cloudflare Worker melalui `wrangler --profile <profile> secret put <NAMA_VAR> --cwd apps/api`. Ikuti dokumentasi resmi masing-masing provider untuk pemisahan kunci sandbox/live, verifikasi domain, atau validasi signature webhook.
+
+---
+
+## 7. Konvensi Variabel Akun Pengujian Lokal (Opsional)
+
+Untuk pengujian UI atau alur `/browser` yang melewati route terproteksi di lokal/staging, simpan kredensial akun uji hanya di file env lokal yang di-ignore Git (jangan pernah di-commit atau ditempel di kode sumber):
+
+- Gunakan awalan yang konsisten seperti `TEST_USER_EMAIL` / `TEST_USER_PASSWORD`, `DEMO_USER_EMAIL` / `DEMO_USER_PASSWORD`, atau `E2E_USER_EMAIL` / `E2E_USER_PASSWORD`.
+- Tempatkan variabel uji lokal di `.env.local` (bukan `VITE_*` agar tidak ikut ter-bundle ke client build).
+- Gunakan akun uji khusus staging/lokal berhak akses terbatas, bukan akun produksi.
