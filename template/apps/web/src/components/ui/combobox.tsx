@@ -130,7 +130,7 @@ export function ComboboxList({ className, ref, ...props }: ComboboxListProps) {
       ref={ref}
       role="listbox"
       data-slot="combobox-list"
-      className={cn('max-h-60 overflow-y-auto py-0.5 outline-none', className)}
+      className={cn('max-h-60 scroll-fade-y overflow-y-auto py-0.5 outline-none', className)}
       {...props}
     />
   )

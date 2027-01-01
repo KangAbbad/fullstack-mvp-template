@@ -147,7 +147,7 @@ export function FormDrawer({
         {children ? (
           <div
             data-slot="drawer-body"
-            className="min-h-0 flex-1 overflow-y-auto px-5 py-4 sm:px-6 sm:py-5 [&::-webkit-scrollbar]:hidden"
+            className="min-h-0 flex-1 scroll-fade-y overflow-y-auto px-5 py-4 sm:px-6 sm:py-5 [&::-webkit-scrollbar]:hidden"
           >
             {children}
           </div>

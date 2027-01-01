@@ -306,9 +306,11 @@ export function ErrorPage({
         {trimmedDetail.length > 0 ? (
           <details className="mt-5 w-full max-w-xl rounded-2xl border border-border bg-muted/60 text-left text-xs text-foreground backdrop-blur-xs dark:border-white/15 dark:bg-white/5 dark:text-white/85">
             <summary className="px-4 py-2.5 font-medium select-none">{detailLabel}</summary>
-            <pre className="max-h-48 overflow-auto border-t border-border px-4 py-3 font-mono text-xs leading-relaxed whitespace-pre-wrap dark:border-white/10">
-              {trimmedDetail}
-            </pre>
+            <div className="border-t border-border dark:border-white/10">
+              <pre className="max-h-48 scroll-fade-y overflow-auto px-4 py-3 font-mono text-xs leading-relaxed whitespace-pre-wrap">
+                {trimmedDetail}
+              </pre>
+            </div>
           </details>
         ) : null}
         {primaryNode || secondaryNode ? (

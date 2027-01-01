@@ -401,13 +401,11 @@ export function SidebarSeparator({ className, ...props }: ComponentProps<typeof 
 
 export function SidebarContent({ className, onScroll, ...props }: ComponentProps<'div'>) {
   const scrollRef = useRef<HTMLDivElement>(null)
-  const [canScrollUp, setCanScrollUp] = useState(false)
   const [canScrollDown, setCanScrollDown] = useState(false)
 
   const updateScrollHints = useCallback(() => {
     const el = scrollRef.current
     if (!el) return
-    setCanScrollUp(el.scrollTop > 2)
     setCanScrollDown(el.scrollTop + el.clientHeight < el.scrollHeight - 2)
   }, [])
 
@@ -440,24 +438,10 @@ export function SidebarContent({ className, onScroll, ...props }: ComponentProps
           onScroll?.(event)
         }}
         className={cn(
-          'flex min-h-0 sidebar-scroll flex-1 flex-col gap-1 overflow-y-auto px-0 py-1.5 group-data-[collapsible=icon]:overflow-visible',
+          'flex min-h-0 sidebar-scroll flex-1 scroll-fade-y flex-col gap-1 overflow-y-auto px-0 py-1.5 group-data-[collapsible=icon]:overflow-visible group-data-[collapsible=icon]:scroll-fade-none',
           className,
         )}
         {...props}
-      />
-      <div
-        aria-hidden="true"
-        className={cn(
-          'pointer-events-none absolute inset-x-0 top-0 z-10 h-7 bg-linear-to-b from-sidebar to-transparent transition-opacity duration-200 group-data-[collapsible=icon]:hidden motion-reduce:transition-none',
-          canScrollUp ? 'opacity-100' : 'opacity-0',
-        )}
-      />
-      <div
-        aria-hidden="true"
-        className={cn(
-          'pointer-events-none absolute inset-x-0 bottom-0 z-10 h-14 bg-linear-to-t from-sidebar via-sidebar/80 to-transparent transition-opacity duration-200 group-data-[collapsible=icon]:hidden motion-reduce:transition-none',
-          canScrollDown ? 'opacity-100' : 'opacity-0',
-        )}
       />
       {canScrollDown ? (
         <div className="pointer-events-none absolute inset-x-0 bottom-2 z-20 flex justify-center group-data-[collapsible=icon]:hidden">
