@@ -56,7 +56,7 @@ export function InputGroup({
           'has-[>[data-align=block-start]]:h-auto has-[>[data-align=block-start]]:flex-col has-[>[data-align=block-start]]:items-stretch',
           'has-[>[data-align=block-end]]:h-auto has-[>[data-align=block-end]]:flex-col has-[>[data-align=block-end]]:items-stretch',
           'has-[[data-slot=input-group-control]:focus-visible]:border-ring has-[[data-slot=input-group-control]:focus-visible]:ring-2 has-[[data-slot=input-group-control]:focus-visible]:ring-ring/25',
-          'has-[[data-slot=input-group-control][aria-invalid=true]]:border-expense has-[[data-slot=input-group-control][aria-invalid=true]]:has-[[data-slot=input-group-control]:focus-visible]:ring-expense/25',
+          'has-[[data-slot=input-group-control][aria-invalid=true]]:border-destructive has-[[data-slot=input-group-control][aria-invalid=true]]:hover:border-destructive has-[[data-slot=input-group-control][aria-invalid=true]]:has-[[data-slot=input-group-control]:focus-visible]:border-destructive has-[[data-slot=input-group-control][aria-invalid=true]]:has-[[data-slot=input-group-control]:focus-visible]:ring-destructive/25',
           'has-[[data-slot=input-group-control]:disabled]:cursor-not-allowed has-[[data-slot=input-group-control]:disabled]:bg-muted/60 has-[[data-slot=input-group-control]:disabled]:opacity-60',
           className,
         )}

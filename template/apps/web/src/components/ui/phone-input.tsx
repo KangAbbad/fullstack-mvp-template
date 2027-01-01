@@ -107,7 +107,7 @@ export function PhoneInput({
         aria-label={countryAriaLabel}
         searchPlaceholder={searchPlaceholder}
         emptyMessage={emptyCountryMessage}
-        className="h-8 gap-1 border-0 bg-transparent px-2.5 font-semibold tabular-nums hover:bg-accent focus-visible:ring-inset disabled:bg-transparent disabled:opacity-100"
+        className="h-10 gap-1 border-0 bg-transparent px-2.5 font-semibold tabular-nums hover:bg-accent focus-visible:ring-inset disabled:bg-transparent disabled:opacity-100 md:h-9"
         contentClassName="w-64 min-w-60"
       />
       <span aria-hidden="true" className="h-5 w-px shrink-0 bg-border" />

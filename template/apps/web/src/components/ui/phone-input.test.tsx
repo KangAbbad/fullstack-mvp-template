@@ -156,6 +156,7 @@ describe('PhoneInput', () => {
     expect(html).toContain('placeholder="8123456789"')
     expect(html).toContain('aria-required="true"')
     expect(html).toContain('aria-invalid="true"')
+    expect(html).toContain('border-destructive')
     expect(html).toContain('aria-describedby="phone-input-error"')
     expect(html).toContain('disabled=""')
     expect(html).toContain('Nomor telepon wajib diisi')
