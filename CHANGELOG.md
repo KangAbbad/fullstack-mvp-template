@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.1.45-beta.2](https://github.com/KangAbbad/fullstack-mvp-template/compare/v0.1.44-beta.2...v0.1.45-beta.2) (2027-01-01)
+
+
+### Bug Fixes
+
+* **web:** raise text-xs to text-sm, hide FormDrawer X with footer, localize PhoneInput ([#115](https://github.com/KangAbbad/fullstack-mvp-template/issues/115)) ([63b2871](https://github.com/KangAbbad/fullstack-mvp-template/commit/63b2871c5a42dc13b6e1ae8edae2567b7b689df4)), refs [#114](https://github.com/KangAbbad/fullstack-mvp-template/issues/114)
+
 ## [0.1.44-beta.2](https://github.com/KangAbbad/fullstack-mvp-template/compare/v0.1.43-beta.2...v0.1.44-beta.2) (2027-01-01)
 
 
