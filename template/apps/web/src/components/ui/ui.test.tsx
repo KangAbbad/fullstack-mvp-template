@@ -704,7 +704,7 @@ describe('UI Design System components', () => {
   })
 
   it('integrates PopoverTrigger render prop cleanly with SidebarMenuButton including collapsed tooltip mode', () => {
-    const html = renderToStaticMarkup(
+    const collapsedHtml = renderToStaticMarkup(
       <SidebarProvider defaultOpen={false}>
         <Popover>
           <PopoverTrigger
@@ -721,11 +721,38 @@ describe('UI Design System components', () => {
       </SidebarProvider>,
     )
 
-    expect(html).toContain('data-slot="popover-trigger"')
-    expect(html).toContain('data-sidebar="menu-button"')
-    expect(html).toContain('aria-haspopup="dialog"')
-    expect(html).toContain('role="tooltip"')
-    expect(html).toContain('cursor-pointer')
+    expect(collapsedHtml).toContain('data-slot="popover-trigger"')
+    expect(collapsedHtml).toContain('data-sidebar="menu-button"')
+    expect(collapsedHtml).toContain('aria-haspopup="dialog"')
+    expect(collapsedHtml).toContain('aria-expanded="false"')
+    expect(collapsedHtml).toContain('aria-label="Sari Wulandari"')
+    expect(collapsedHtml).toContain('cursor-pointer')
+    expect(collapsedHtml).not.toContain('role="tooltip"')
+    expect(collapsedHtml).not.toContain('left-full')
+
+    const expandedHtml = renderToStaticMarkup(
+      <SidebarProvider defaultOpen={true}>
+        <Popover>
+          <PopoverTrigger
+            render={
+              <SidebarMenuButton tooltip="Sari Wulandari">
+                <span>Sari</span>
+              </SidebarMenuButton>
+            }
+          />
+          <PopoverContent>
+            <div>Menu akun</div>
+          </PopoverContent>
+        </Popover>
+      </SidebarProvider>,
+    )
+
+    expect(expandedHtml).toContain('data-slot="popover-trigger"')
+    expect(expandedHtml).toContain('data-sidebar="menu-button"')
+    expect(expandedHtml).toContain('aria-haspopup="dialog"')
+    expect(expandedHtml).toContain('cursor-pointer')
+    expect(expandedHtml).not.toContain('aria-label="Sari Wulandari"')
+    expect(expandedHtml).not.toContain('role="tooltip"')
   })
 
   it('renders DatePicker with Input, trailing Calendar trigger, Field a11y props, and 1-month Indonesian calendar', () => {

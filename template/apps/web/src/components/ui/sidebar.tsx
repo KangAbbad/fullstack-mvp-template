@@ -19,6 +19,7 @@ import {
 import { shellCopy } from '@/components/layout/shell-copy'
 import { Button } from '@/components/ui/button'
 import { Separator } from '@/components/ui/separator'
+import { Tooltip } from '@/components/ui/tooltip'
 import { useIsMobile } from '@/hooks/use-mobile'
 import { cn } from '@/lib/utils'
 import { SIDEBAR_COOKIE_NAME, SIDEBAR_STORAGE_KEY, uiStore } from '@/stores/ui'
@@ -438,13 +439,13 @@ export function SidebarContent({ className, onScroll, ...props }: ComponentProps
           onScroll?.(event)
         }}
         className={cn(
-          'flex min-h-0 sidebar-scroll flex-1 scroll-fade-y flex-col gap-1 overflow-y-auto px-0 py-1.5 group-data-[collapsible=icon]:overflow-visible group-data-[collapsible=icon]:scroll-fade-none',
+          'flex min-h-0 sidebar-scroll flex-1 scroll-fade-y flex-col gap-1 overflow-x-hidden overflow-y-auto px-0 py-1.5',
           className,
         )}
         {...props}
       />
       {canScrollDown ? (
-        <div className="pointer-events-none absolute inset-x-0 bottom-2 z-20 flex justify-center group-data-[collapsible=icon]:hidden">
+        <div className="pointer-events-none absolute inset-x-0 bottom-2 z-20 flex justify-center">
           <button
             type="button"
             aria-label={shellCopy.scrollDownLabel}
@@ -528,13 +529,13 @@ export function SidebarMenuItem({ className, ...props }: ComponentProps<'li'>) {
 }
 
 const sidebarMenuButtonVariants = cva(
-  'peer/menu-button flex w-full cursor-pointer items-center gap-3.5 overflow-hidden rounded-none border-r-[3px] border-r-transparent px-5 text-left text-sm font-medium text-sidebar-foreground/75 transition-[width,height,padding,color,background-color,border-color] duration-200 ease-linear outline-none group-data-[collapsible=icon]:mx-auto group-data-[collapsible=icon]:size-11 group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:gap-0 group-data-[collapsible=icon]:border-r-0 group-data-[collapsible=icon]:px-0 hover:bg-sidebar-accent/70 hover:text-sidebar-foreground focus-visible:ring-2 focus-visible:ring-sidebar-ring disabled:pointer-events-none disabled:cursor-not-allowed disabled:opacity-50 data-[active=true]:border-r-sidebar-primary data-[active=true]:bg-sidebar-accent data-[active=true]:font-semibold data-[active=true]:text-sidebar-foreground motion-reduce:transition-none [&>svg]:size-5 [&>svg]:shrink-0 [&>svg]:text-sidebar-foreground/65 data-[active=true]:[&>svg]:text-sidebar-primary',
+  'peer/menu-button flex w-full cursor-pointer items-center gap-3.5 overflow-hidden rounded-none border-r-[3px] border-r-transparent px-5 text-left text-sm font-medium text-sidebar-foreground/75 transition-[width,height,padding,color,background-color,border-color] duration-200 ease-linear outline-none group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:gap-0 group-data-[collapsible=icon]:px-0 group-data-[collapsible=icon]:pl-[3px] hover:bg-sidebar-accent/70 hover:text-sidebar-foreground focus-visible:ring-2 focus-visible:ring-sidebar-ring disabled:pointer-events-none disabled:cursor-not-allowed disabled:opacity-50 data-[active=true]:border-r-sidebar-primary data-[active=true]:bg-sidebar-accent data-[active=true]:font-semibold data-[active=true]:text-sidebar-foreground motion-reduce:transition-none [&>svg]:size-5 [&>svg]:shrink-0 [&>svg]:text-sidebar-foreground/65 data-[active=true]:[&>svg]:text-sidebar-primary',
   {
     variants: {
       size: {
         default: 'min-h-11 py-2 md:min-h-10 md:py-1.5',
         sm: 'min-h-10 py-1.5 text-sm',
-        lg: 'min-h-12 border-r-0 px-3 py-2 group-data-[collapsible=icon]:size-11',
+        lg: 'min-h-12 border-r-0 px-3 py-2 group-data-[collapsible=icon]:mx-auto group-data-[collapsible=icon]:size-11 group-data-[collapsible=icon]:border-r-0 group-data-[collapsible=icon]:pl-0',
       },
     },
     defaultVariants: {
@@ -590,15 +591,15 @@ export function SidebarMenuButton({
   }
 
   return (
-    <div className="group/tooltip relative flex w-full items-center">
+    <Tooltip
+      content={tooltip}
+      side="right"
+      align="center"
+      sideOffset={10}
+      triggerClassName="flex w-full"
+    >
       {button}
-      <span
-        role="tooltip"
-        className="pointer-events-none absolute left-full z-50 ml-3 hidden animate-in rounded-xl border border-border bg-popover px-3 py-1.5 text-sm font-medium whitespace-nowrap text-popover-foreground shadow-md duration-150 fade-in-0 group-hover/tooltip:block group-has-focus-visible/tooltip:block motion-reduce:animate-none"
-      >
-        {tooltip}
-      </span>
-    </div>
+    </Tooltip>
   )
 }
 

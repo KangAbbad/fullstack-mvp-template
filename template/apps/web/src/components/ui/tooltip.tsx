@@ -232,11 +232,13 @@ function TooltipTriggerWrapper({
   open,
   tooltipId,
   handlers,
+  triggerClassName,
 }: {
   children: ReactNode
   triggerRef: RefObject<HTMLElement | null>
   open: boolean
   tooltipId: string
+  triggerClassName?: string
   handlers: {
     onMouseEnter: (event: MouseEvent<HTMLElement>) => void
     onMouseLeave: () => void
@@ -255,7 +257,10 @@ function TooltipTriggerWrapper({
     return (
       <span
         ref={triggerRef}
-        className="inline-flex max-w-full min-w-0 cursor-pointer items-center"
+        className={cn(
+          'inline-flex max-w-full min-w-0 cursor-pointer items-center',
+          triggerClassName,
+        )}
         {...handlers}
       >
         {cloneElement(children as ReactElement<TriggerChildProps>, {
@@ -270,7 +275,7 @@ function TooltipTriggerWrapper({
       ref={triggerRef}
       tabIndex={0}
       aria-describedby={open ? tooltipId : undefined}
-      className="inline-flex max-w-full min-w-0 cursor-pointer items-center"
+      className={cn('inline-flex max-w-full min-w-0 cursor-pointer items-center', triggerClassName)}
       {...handlers}
     >
       {children}
@@ -361,6 +366,7 @@ export type TooltipProps = {
   defaultOpen?: boolean
   onOpenChange?: (open: boolean) => void
   className?: string
+  triggerClassName?: string
 }
 
 export function Tooltip({
@@ -375,6 +381,7 @@ export function Tooltip({
   defaultOpen = false,
   onOpenChange,
   className,
+  triggerClassName,
 }: TooltipProps) {
   const [uncontrolledOpen, setUncontrolledOpen] = useState(defaultOpen)
   const mounted = useIsClient()
@@ -499,6 +506,7 @@ export function Tooltip({
         open={open}
         tooltipId={tooltipId}
         handlers={triggerHandlers}
+        triggerClassName={triggerClassName}
       >
         {children}
       </TooltipTriggerWrapper>
