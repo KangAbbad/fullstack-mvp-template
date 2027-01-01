@@ -47,6 +47,8 @@ export type ComboboxOption = {
   label: string
   disabled?: boolean
   keywords?: string[]
+  /** Compact label shown on the closed trigger; falls back to `label`. */
+  triggerLabel?: string
 }
 
 export type ComboboxTriggerProps = ButtonHTMLAttributes<HTMLButtonElement> & {
@@ -768,7 +770,7 @@ export function Combobox({
         onKeyDown={openPopupOnTriggerKeyDown}
       >
         <span className={cn('min-w-0 truncate', !selectedOption && 'text-muted-foreground')}>
-          {selectedOption ? selectedOption.label : placeholder}
+          {selectedOption ? (selectedOption.triggerLabel ?? selectedOption.label) : placeholder}
         </span>
         <ChevronsUpDownIcon className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
       </ComboboxTrigger>
