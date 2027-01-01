@@ -115,6 +115,7 @@ export async function submitOrganizationCreation({
       error instanceof Error && error.message.trim().length > 0
         ? error.message
         : messages.onboarding.errorFallback
+    toast.error(formError)
     return { ok: false, formError }
   }
 }
@@ -245,6 +246,7 @@ export function OrganizationOnboarding({
           ? error.message
           : messages.api.internal
       setReloadError(message)
+      toast.error(message)
     } finally {
       setIsReloading(false)
     }

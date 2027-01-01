@@ -39,11 +39,10 @@ export const Route = createRootRouteWithContext<{
 
 function RootComponent() {
   return (
-    <>
+    <Toaster>
       <PageNavigationIsland />
       <Outlet />
-      <Toaster />
-    </>
+    </Toaster>
   )
 }
 

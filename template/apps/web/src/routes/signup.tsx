@@ -9,7 +9,8 @@ import { Input } from '@/components/ui/input'
 import { PasswordInput } from '@/components/ui/password-input'
 import { signUp } from '@/lib/auth-client'
 import { isFieldInvalid } from '@/lib/form'
-import { authFlowCopy, authUi, LoginError, signupSchema } from '@/lib/login'
+import { appLocale, authFlowCopy, authUi, LoginError, signupSchema } from '@/lib/login'
+import { toast } from '@/stores/toast'
 
 export const Route = createFileRoute('/signup')({
   ssr: false,
@@ -39,15 +40,22 @@ function SignupPage() {
         const result = await signUp(value.email.trim(), value.password)
         if (result.requiresConfirmation) {
           setSuccess(true)
+          toast.success(authFlowCopy.signupSuccess)
         } else {
+          toast.success(
+            appLocale === 'en' ? 'Account created successfully.' : 'Akun berhasil dibuat.',
+          )
           await navigate({ href: '/' })
         }
       } catch (error) {
-        if (error instanceof LoginError && error.kind === 'unknown') {
-          setFormError(authFlowCopy.signupFailed)
-        } else {
-          setFormError(error instanceof Error ? error.message : authFlowCopy.signupFailed)
-        }
+        const message =
+          error instanceof LoginError && error.kind === 'unknown'
+            ? authFlowCopy.signupFailed
+            : error instanceof Error
+              ? error.message
+              : authFlowCopy.signupFailed
+        setFormError(message)
+        toast.error(message)
       }
     },
   })
