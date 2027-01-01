@@ -393,6 +393,7 @@ describe('UI Design System components', () => {
     expect(centeredHtml).toContain('data-tone="warning"')
     expect(centeredHtml).toContain('data-slot="dialog-icon-ring"')
     expect(centeredHtml).toContain('data-slot="dialog-signal-pattern"')
+    expect(centeredHtml).toContain('data-slot="dialog-signal-bubbles"')
     expect(centeredHtml).toContain('data-layout="centered"')
     expect(centeredHtml).toContain('text-center')
     expect(centeredHtml).not.toContain('aria-label="Tutup dialog"')
@@ -400,12 +401,14 @@ describe('UI Design System components', () => {
     expect(ringlessHtml).toContain('data-tone="info"')
     expect(ringlessHtml).not.toContain('data-slot="dialog-icon-ring"')
     expect(ringlessHtml).not.toContain('data-slot="dialog-signal-pattern"')
+    expect(ringlessHtml).not.toContain('data-slot="dialog-signal-bubbles"')
     expect(ringlessHtml).toContain('data-layout="default"')
     expect(ringlessHtml).toContain('aria-label="Tutup dialog"')
 
     expect(footerDialogHtml).toContain('data-layout="default"')
     expect(footerDialogHtml).toContain('data-slot="dialog-icon-ring"')
     expect(footerDialogHtml).toContain('data-slot="dialog-signal-pattern"')
+    expect(footerDialogHtml).toContain('data-slot="dialog-signal-bubbles"')
     expect(footerDialogHtml).not.toContain('aria-label="Tutup dialog"')
     expect(footerDialogHtml).toContain('Tutup')
 
