@@ -64,7 +64,8 @@ describe('PhoneInput', () => {
     expect(html).toContain('role="combobox"')
     expect(html).toContain('aria-label="Pilih kode negara"')
     expect(html).toContain('cursor-pointer')
-    expect(html).toContain('>ID +62<')
+    expect(html).toContain('>+62<')
+    expect(html).not.toContain('>ID +62<')
     expect(html).toContain('data-align="inline-start"')
   })
 
@@ -90,8 +91,8 @@ describe('PhoneInput', () => {
     expect(optionList).toHaveLength(COUNTRY_DIAL_CODE_LIST.length)
     expect(optionList[0]).toMatchObject({
       value: 'ID',
-      label: 'Indonesia (ID) +62',
-      triggerLabel: 'ID +62',
+      label: 'Indonesia +62',
+      triggerLabel: '+62',
     })
     expect(optionList[0]?.keywords).toEqual(
       expect.arrayContaining(['ID', 'Indonesia', '+62', '62']),
@@ -226,9 +227,9 @@ describe('PhoneInput', () => {
       <PhoneInput defaultCountryCode="my" value="" onValueChange={() => {}} />,
     )
 
-    expect(switchedHtml).toContain('>SG +65<')
-    expect(fallbackHtml).toContain('>ID +62<')
-    expect(defaultCodeHtml).toContain('>MY +60<')
+    expect(switchedHtml).toContain('>+65<')
+    expect(fallbackHtml).toContain('>+62<')
+    expect(defaultCodeHtml).toContain('>+60<')
   })
 
   it('uses custom Indonesian labels for the combobox', () => {
