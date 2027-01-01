@@ -91,7 +91,7 @@ describe('PhoneInput', () => {
     expect(optionList).toHaveLength(COUNTRY_DIAL_CODE_LIST.length)
     expect(optionList[0]).toMatchObject({
       value: 'ID',
-      label: 'Indonesia +62',
+      label: 'Indonesia (ID) +62',
       triggerLabel: '+62',
     })
     expect(optionList[0]?.keywords).toEqual(

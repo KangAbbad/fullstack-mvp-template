@@ -45,7 +45,7 @@ export type PhoneInputProps = Omit<
 function toCountryOption(country: CountryDialCode): ComboboxOption {
   return {
     value: country.code,
-    label: `${country.name} ${country.dialCode}`,
+    label: `${country.name} (${country.code}) ${country.dialCode}`,
     triggerLabel: country.dialCode,
     keywords: [
       country.code,
