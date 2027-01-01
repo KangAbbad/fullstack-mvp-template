@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.1.38-beta.2](https://github.com/KangAbbad/fullstack-mvp-template/compare/v0.1.37-beta.2...v0.1.38-beta.2) (2027-01-01)
+
+
+### Features
+
+* **web:** implement TanStack Form with shadcn/ui Field primitives ([#68](https://github.com/KangAbbad/fullstack-mvp-template/issues/68)) ([ba50887](https://github.com/KangAbbad/fullstack-mvp-template/commit/ba50887be972d59b460a309832a88423e4b11092)), refs [#67](https://github.com/KangAbbad/fullstack-mvp-template/issues/67)
+
 ## [0.1.37-beta.2](https://github.com/KangAbbad/fullstack-mvp-template/compare/v0.1.36-beta.2...v0.1.37-beta.2) (2026-12-31)
 
 
