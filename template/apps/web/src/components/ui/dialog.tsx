@@ -1,5 +1,6 @@
+import { Checkbox as CheckboxPrimitive } from '@base-ui/react/checkbox'
 import { Dialog as DialogPrimitive } from '@base-ui/react/dialog'
-import { TriangleAlertIcon, XIcon } from 'lucide-react'
+import { CheckIcon, ShieldAlertIcon, Trash2Icon, XIcon } from 'lucide-react'
 import {
   useEffect,
   useId,
@@ -10,6 +11,8 @@ import {
   type RefObject,
 } from 'react'
 import { Button } from '@/components/ui/button'
+import { Input } from '@/components/ui/input'
+import { Label } from '@/components/ui/label'
 import { formatCurrency } from '@/lib/format'
 import { cn } from '@/lib/utils'
 
@@ -23,6 +26,10 @@ function useIsClient(): boolean {
   )
 }
 
+export type DialogTone = 'default' | 'info' | 'warning' | 'destructive'
+
+export type DialogLayout = 'default' | 'centered'
+
 export type DialogProps = {
   open: boolean
   onOpenChange: (open: boolean) => void
@@ -33,6 +40,14 @@ export type DialogProps = {
   className?: string
   initialFocusRef?: RefObject<HTMLElement | null>
   role?: 'dialog' | 'alertdialog'
+  /** Semantic color of the visual cue. Only visible when `icon` is provided. */
+  tone?: DialogTone
+  /** Visual cue shown above (centered) or beside (default) the title. */
+  icon?: ReactNode
+  /** Soft halo around the icon badge. Defaults to `true` when an icon is shown. */
+  showIconRing?: boolean
+  /** `centered` stacks a top icon with centered copy, suited to compact alerts. */
+  layout?: DialogLayout
 }
 
 type CachedDialogContent = {
@@ -42,37 +57,107 @@ type CachedDialogContent = {
   footer?: ReactNode
 }
 
+const toneStyles: Record<DialogTone, { halo: string; badge: string }> = {
+  default: {
+    halo: 'bg-muted/60',
+    badge: 'bg-muted text-foreground ring-border',
+  },
+  info: {
+    halo: 'bg-info-soft/50',
+    badge: 'bg-info-soft text-info ring-info/20',
+  },
+  warning: {
+    halo: 'bg-warning-soft/50',
+    badge: 'bg-warning-soft text-warning ring-warning/20',
+  },
+  destructive: {
+    halo: 'bg-destructive-soft/50',
+    badge: 'bg-destructive-soft text-destructive ring-destructive/20',
+  },
+}
+
+function DialogIcon({
+  icon,
+  tone,
+  showRing,
+}: {
+  icon: ReactNode
+  tone: DialogTone
+  showRing: boolean
+}) {
+  const styles = toneStyles[tone]
+  const badge = (
+    <div
+      data-slot="dialog-icon"
+      data-tone={tone}
+      aria-hidden="true"
+      className={cn(
+        'flex size-10 shrink-0 items-center justify-center rounded-tactile ring-1 [&_svg]:size-5',
+        styles.badge,
+      )}
+    >
+      {icon}
+    </div>
+  )
+
+  if (!showRing) return badge
+
+  return (
+    <div data-slot="dialog-icon-ring" className={cn('shrink-0 rounded-tactile p-1.5', styles.halo)}>
+      {badge}
+    </div>
+  )
+}
+
 function DialogInnerContent({
   titleId,
   descriptionId,
   display,
   role,
+  tone,
+  icon,
+  showIconRing,
+  layout,
   onClose,
 }: {
   titleId: string
   descriptionId: string
   display: CachedDialogContent
   role: 'dialog' | 'alertdialog'
+  tone: DialogTone
+  icon?: ReactNode
+  showIconRing: boolean
+  layout: DialogLayout
   onClose: () => void
 }) {
+  const centered = layout === 'centered'
+  const hasBody = Boolean(display.children)
+  const iconNode = icon ? <DialogIcon icon={icon} tone={tone} showRing={showIconRing} /> : null
+
   return (
     <>
       <div
         data-slot="dialog-header"
+        data-layout={layout}
         className={cn(
-          'flex shrink-0 items-start justify-between gap-4 px-6 pt-6 sm:px-7 sm:pt-7',
-          display.children ? 'border-b border-border/60 pb-4' : 'pb-2',
+          'relative flex shrink-0 gap-4 px-6 pt-6 sm:px-7 sm:pt-7',
+          centered ? 'flex-col items-center text-center' : 'items-start',
+          !centered && hasBody ? 'border-b border-border/60 pb-4' : 'pb-2',
         )}
       >
-        <div className="min-w-0 space-y-1.5">
+        {iconNode}
+        <div className={cn('min-w-0 space-y-1.5', !centered && 'flex-1')}>
           <h2
             id={titleId}
-            className="font-display text-xl leading-7 font-bold tracking-tight text-foreground sm:text-2xl"
+            className={cn(
+              'font-display leading-snug font-bold tracking-tight text-balance text-foreground',
+              centered ? 'text-lg sm:text-xl' : 'text-xl',
+            )}
           >
             {display.title}
           </h2>
           {display.description ? (
-            <p id={descriptionId} className="text-sm text-muted-foreground">
+            <p id={descriptionId} className="text-sm leading-relaxed text-muted-foreground">
               {display.description}
             </p>
           ) : null}
@@ -83,7 +168,7 @@ function DialogInnerContent({
             variant="outline"
             size="icon"
             aria-label="Tutup dialog"
-            className="size-10 shrink-0"
+            className={cn('shrink-0', centered && 'absolute top-3 right-3 sm:top-4 sm:right-4')}
             onClick={onClose}
           >
             <XIcon className="size-4" aria-hidden="true" />
@@ -102,8 +187,8 @@ function DialogInnerContent({
         <div
           data-slot="dialog-footer"
           className={cn(
-            'flex shrink-0 flex-wrap justify-end gap-2 px-6 py-4 sm:px-7',
-            display.children && 'border-t border-border/60',
+            'flex shrink-0 flex-wrap justify-end gap-2.5 px-6 py-4 sm:px-7',
+            hasBody && 'border-t border-border/60',
           )}
         >
           {display.footer}
@@ -167,6 +252,10 @@ export function Dialog({
   className,
   initialFocusRef,
   role = 'dialog',
+  tone = 'default',
+  icon,
+  showIconRing = true,
+  layout = 'default',
 }: DialogProps) {
   const titleId = useId()
   const descriptionId = useId()
@@ -196,6 +285,10 @@ export function Dialog({
       descriptionId={descriptionId}
       display={display}
       role={role}
+      tone={tone}
+      icon={icon}
+      showIconRing={showIconRing}
+      layout={layout}
       onClose={() => onOpenChange(false)}
     />
   )
@@ -251,6 +344,91 @@ export function Dialog({
   )
 }
 
+function ConfirmTextField({
+  expectedText,
+  label,
+  placeholder,
+  value,
+  disabled,
+  onValueChange,
+}: {
+  expectedText: string
+  label?: string
+  placeholder?: string
+  value: string
+  disabled: boolean
+  onValueChange: (value: string) => void
+}) {
+  const inputId = useId()
+
+  return (
+    <div className="space-y-2">
+      <Label htmlFor={inputId}>
+        {label ?? (
+          <>
+            Ketik <span className="font-bold">{expectedText}</span> untuk melanjutkan
+          </>
+        )}
+      </Label>
+      <Input
+        id={inputId}
+        value={value}
+        placeholder={placeholder ?? expectedText}
+        autoComplete="off"
+        autoCapitalize="off"
+        spellCheck={false}
+        disabled={disabled}
+        onChange={(event) => onValueChange(event.target.value)}
+      />
+    </div>
+  )
+}
+
+function ConfirmCheckboxField({
+  label,
+  checked,
+  disabled,
+  onCheckedChange,
+}: {
+  label: string
+  checked: boolean
+  disabled: boolean
+  onCheckedChange: (checked: boolean) => void
+}) {
+  return (
+    <Label className="flex cursor-pointer items-start gap-3 font-medium">
+      <CheckboxPrimitive.Root
+        checked={checked}
+        disabled={disabled}
+        onCheckedChange={onCheckedChange}
+        className="mt-0.5 flex size-5 shrink-0 cursor-pointer items-center justify-center rounded-tactile border border-input bg-card text-destructive-foreground transition-colors outline-none hover:border-foreground/40 focus-visible:ring-2 focus-visible:ring-ring/25 data-checked:border-destructive data-checked:bg-destructive data-disabled:cursor-not-allowed data-disabled:opacity-60"
+      >
+        <CheckboxPrimitive.Indicator className="flex items-center justify-center">
+          <CheckIcon className="size-3.5" aria-hidden="true" />
+        </CheckboxPrimitive.Indicator>
+      </CheckboxPrimitive.Root>
+      <span className="min-w-0 text-sm leading-5">{label}</span>
+    </Label>
+  )
+}
+
+function resolveAmountSummary({
+  amountMinor,
+  amount,
+  amountLabel,
+}: Pick<ConfirmDeleteDialogProps, 'amountMinor' | 'amount' | 'amountLabel'>): string | null {
+  const label = amountLabel?.trim()
+  if (label) return label
+  const rawAmount = amountMinor !== undefined ? amountMinor : amount
+  return rawAmount !== undefined ? formatCurrency(rawAmount) : null
+}
+
+function resolveConfirmLabel(confirmLabel: string, title: string): string {
+  return confirmLabel === 'Hapus' && /^hapus\s+/i.test(title)
+    ? title.replace(/\?+$/, '').trim()
+    : confirmLabel
+}
+
 export type ConfirmDeleteDialogProps = {
   open: boolean
   onOpenChange: (open: boolean) => void
@@ -263,6 +441,12 @@ export type ConfirmDeleteDialogProps = {
   confirmLabel?: string
   cancelLabel?: string
   loading?: boolean
+  /** Require the user to type this exact text (trimmed) before the confirm button unlocks. */
+  confirmText?: string
+  confirmTextLabel?: string
+  confirmTextPlaceholder?: string
+  /** Require the user to tick this acknowledgement before the confirm button unlocks. */
+  confirmCheckboxLabel?: string
   onConfirm: () => void | Promise<void>
 }
 
@@ -278,21 +462,33 @@ export function ConfirmDeleteDialog({
   confirmLabel = 'Hapus',
   cancelLabel = 'Batal',
   loading = false,
+  confirmText,
+  confirmTextLabel,
+  confirmTextPlaceholder,
+  confirmCheckboxLabel,
   onConfirm,
 }: ConfirmDeleteDialogProps) {
   const cancelRef = useRef<HTMLButtonElement>(null)
-  const rawAmount = amountMinor !== undefined ? amountMinor : amount
-  const formattedAmount = amountLabel?.trim()
-    ? amountLabel.trim()
-    : rawAmount !== undefined
-      ? formatCurrency(rawAmount)
-      : null
+  const [typedText, setTypedText] = useState('')
+  const [acknowledged, setAcknowledged] = useState(false)
+  const [wasOpen, setWasOpen] = useState(open)
 
+  if (wasOpen !== open) {
+    setWasOpen(open)
+    if (!open) {
+      setTypedText('')
+      setAcknowledged(false)
+    }
+  }
+
+  const expectedText = confirmText?.trim()
+  const textSatisfied = !expectedText || typedText.trim() === expectedText
+  const checkboxSatisfied = !confirmCheckboxLabel || acknowledged
+  const canConfirm = textSatisfied && checkboxSatisfied
+
+  const formattedAmount = resolveAmountSummary({ amountMinor, amount, amountLabel })
   const resolvedImpactText = /^[a-z]/.test(impactText) ? `Item di atas ${impactText}` : impactText
-  const resolvedConfirmLabel =
-    confirmLabel === 'Hapus' && /^hapus\s+/i.test(title)
-      ? title.replace(/\?+$/, '').trim()
-      : confirmLabel
+  const resolvedConfirmLabel = resolveConfirmLabel(confirmLabel, title)
   const confirmButtonText = loading ? 'Menghapus...' : resolvedConfirmLabel
   const amountSummaryNode = formattedAmount ? (
     <p className="shrink-0 font-display text-base font-bold tracking-[-0.02em] text-foreground tabular-nums">
@@ -304,10 +500,13 @@ export function ConfirmDeleteDialog({
     <Dialog
       open={open}
       role="alertdialog"
+      layout="centered"
+      tone="destructive"
+      icon={<Trash2Icon />}
       title={title}
       initialFocusRef={cancelRef}
       footer={
-        <div className="grid w-full grid-cols-2 gap-2.5">
+        <div className="flex w-full flex-col-reverse gap-2.5 sm:grid sm:grid-cols-2">
           <Button
             ref={cancelRef}
             type="button"
@@ -321,6 +520,7 @@ export function ConfirmDeleteDialog({
             type="button"
             variant="destructive"
             loading={loading}
+            disabled={!canConfirm}
             onClick={() => void onConfirm()}
           >
             {confirmButtonText}
@@ -332,22 +532,35 @@ export function ConfirmDeleteDialog({
         if (!loading) onOpenChange(nextOpen)
       }}
     >
-      <div className="space-y-3.5">
-        <div className="rounded-tactile border border-border bg-muted/40 px-4 py-3.5">
+      <div className="space-y-4">
+        <div className="rounded-tactile border border-border/60 bg-muted/40 px-4 py-3.5">
           <span className="sr-only">Ringkasan penghapusan</span>
           <div className="flex items-center justify-between gap-3">
-            <div className="flex min-w-0 items-center gap-3">
-              <div className="flex size-9 shrink-0 items-center justify-center rounded-tactile bg-destructive-soft text-destructive">
-                <TriangleAlertIcon className="size-4" aria-hidden="true" />
-              </div>
-              <p className="min-w-0 text-sm leading-snug font-semibold break-words text-foreground">
-                {itemName}
-              </p>
-            </div>
+            <p className="min-w-0 text-sm leading-snug font-semibold break-words text-foreground">
+              {itemName}
+            </p>
             {amountSummaryNode}
           </div>
         </div>
         <p className="text-sm leading-relaxed text-muted-foreground">{resolvedImpactText}</p>
+        {expectedText ? (
+          <ConfirmTextField
+            expectedText={expectedText}
+            label={confirmTextLabel}
+            placeholder={confirmTextPlaceholder}
+            value={typedText}
+            disabled={loading}
+            onValueChange={setTypedText}
+          />
+        ) : null}
+        {confirmCheckboxLabel ? (
+          <ConfirmCheckboxField
+            label={confirmCheckboxLabel}
+            checked={acknowledged}
+            disabled={loading}
+            onCheckedChange={setAcknowledged}
+          />
+        ) : null}
       </div>
     </Dialog>
   )
@@ -379,9 +592,13 @@ export function BlockedDeleteDialog({
     <Dialog
       open={open}
       role="alertdialog"
+      layout="centered"
+      tone="warning"
+      icon={<ShieldAlertIcon />}
       title={title}
+      description={description}
       footer={
-        <>
+        <div className="flex w-full flex-col-reverse gap-2.5 sm:flex-row sm:justify-end">
           <Button
             type="button"
             variant="outline"
@@ -393,13 +610,12 @@ export function BlockedDeleteDialog({
           <Button type="button" loading={loading} onClick={onDeactivate}>
             {deactivateLabel}
           </Button>
-        </>
+        </div>
       }
+      className="max-w-md"
       onOpenChange={(nextOpen) => {
         if (!loading) onOpenChange(nextOpen)
       }}
-    >
-      <p className="text-sm leading-relaxed text-muted-foreground">{description}</p>
-    </Dialog>
+    />
   )
 }

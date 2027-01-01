@@ -8,7 +8,7 @@ import { Carousel, CarouselContent, CarouselItem, CarouselNext, CarouselPrevious
 import { Combobox, type ComboboxOption } from './combobox'
 import { DatePicker } from './date-picker'
 import { DateRangePicker } from './date-range-picker'
-import { ConfirmDeleteDialog, Dialog } from './dialog'
+import { BlockedDeleteDialog, ConfirmDeleteDialog, Dialog } from './dialog'
 import {
   Drawer,
   DrawerClose,
@@ -342,6 +342,170 @@ describe('UI Design System components', () => {
     expect(confirmHtml).toContain('Item di atas akan hilang dari kas dan dari laba realized.')
     expect(confirmHtml).toContain('Batal')
     expect(confirmHtml).toContain('Hapus')
+  })
+
+  it('renders Dialog tone, icon, ring, and layout variants', () => {
+    const centeredHtml = renderToStaticMarkup(
+      <Dialog
+        open
+        role="alertdialog"
+        onOpenChange={() => {}}
+        title="Keluar dari sesi?"
+        description="Perubahan yang belum disimpan akan hilang."
+        tone="warning"
+        icon={<WalletIcon />}
+        layout="centered"
+        footer={<Button>Lanjut</Button>}
+      />,
+    )
+    const ringlessHtml = renderToStaticMarkup(
+      <Dialog
+        open
+        onOpenChange={() => {}}
+        title="Info akun"
+        tone="info"
+        icon={<WalletIcon />}
+        showIconRing={false}
+      >
+        <p>Isi dialog</p>
+      </Dialog>,
+    )
+    const plainHtml = renderToStaticMarkup(
+      <Dialog open onOpenChange={() => {}} title="Tanpa ikon">
+        <p>Isi dialog</p>
+      </Dialog>,
+    )
+
+    expect(centeredHtml).toContain('data-slot="dialog-icon"')
+    expect(centeredHtml).toContain('data-tone="warning"')
+    expect(centeredHtml).toContain('data-slot="dialog-icon-ring"')
+    expect(centeredHtml).toContain('data-layout="centered"')
+    expect(centeredHtml).toContain('text-center')
+    expect(centeredHtml).not.toContain('aria-label="Tutup dialog"')
+
+    expect(ringlessHtml).toContain('data-tone="info"')
+    expect(ringlessHtml).not.toContain('data-slot="dialog-icon-ring"')
+    expect(ringlessHtml).toContain('data-layout="default"')
+    expect(ringlessHtml).toContain('aria-label="Tutup dialog"')
+
+    expect(plainHtml).not.toContain('data-slot="dialog-icon"')
+    expect(plainHtml).toContain('data-slot="dialog-body"')
+    expect(plainHtml).toContain('Isi dialog')
+  })
+
+  it('renders ConfirmDeleteDialog anatomy, friction controls, and loading state', () => {
+    const anatomyHtml = renderToStaticMarkup(
+      <ConfirmDeleteDialog
+        open
+        onOpenChange={() => {}}
+        title="Hapus kategori?"
+        itemName="Operasional"
+        onConfirm={() => {}}
+      />,
+    )
+    const textHtml = renderToStaticMarkup(
+      <ConfirmDeleteDialog
+        open
+        onOpenChange={() => {}}
+        title="Hapus organisasi?"
+        itemName="Toko Maju"
+        confirmText="Toko Maju"
+        onConfirm={() => {}}
+      />,
+    )
+    const customTextHtml = renderToStaticMarkup(
+      <ConfirmDeleteDialog
+        open
+        onOpenChange={() => {}}
+        title="Hapus organisasi?"
+        itemName="Toko Maju"
+        confirmText="HAPUS"
+        confirmTextLabel="Ketik HAPUS untuk konfirmasi"
+        confirmTextPlaceholder="HAPUS"
+        onConfirm={() => {}}
+      />,
+    )
+    const checkboxHtml = renderToStaticMarkup(
+      <ConfirmDeleteDialog
+        open
+        onOpenChange={() => {}}
+        title="Hapus organisasi?"
+        itemName="Toko Maju"
+        confirmCheckboxLabel="Saya paham data tidak bisa dipulihkan."
+        onConfirm={() => {}}
+      />,
+    )
+    const loadingHtml = renderToStaticMarkup(
+      <ConfirmDeleteDialog
+        open
+        loading
+        onOpenChange={() => {}}
+        title="Hapus kategori?"
+        itemName="Operasional"
+        onConfirm={() => {}}
+      />,
+    )
+
+    expect(anatomyHtml).toContain('data-tone="destructive"')
+    expect(anatomyHtml).toContain('data-slot="dialog-icon-ring"')
+    expect(anatomyHtml).toContain('Ringkasan penghapusan')
+    expect(anatomyHtml).toContain('Operasional')
+    expect(anatomyHtml).toContain('Item di atas akan dihapus permanen.')
+    expect(anatomyHtml).not.toContain('Rp')
+    expect(anatomyHtml).not.toContain('<input')
+    expect(anatomyHtml).not.toContain('role="checkbox"')
+    expect(anatomyHtml).toContain('flex-col-reverse')
+    expect(anatomyHtml).toContain('Hapus kategori')
+
+    expect(textHtml).toContain('<input')
+    expect(textHtml).toContain('placeholder="Toko Maju"')
+    expect(textHtml).toContain('untuk melanjutkan')
+    expect(textHtml).toMatch(/<button[^>]*disabled=""[^>]*>Hapus organisasi<\/button>/)
+
+    expect(customTextHtml).toContain('Ketik HAPUS untuk konfirmasi')
+    expect(customTextHtml).toContain('placeholder="HAPUS"')
+
+    expect(checkboxHtml).toContain('role="checkbox"')
+    expect(checkboxHtml).toContain('Saya paham data tidak bisa dipulihkan.')
+    expect(checkboxHtml).toMatch(/<button[^>]*disabled=""[^>]*>Hapus organisasi<\/button>/)
+
+    expect(loadingHtml).toContain('Menghapus...')
+    expect(loadingHtml).toContain('aria-busy="true"')
+  })
+
+  it('renders BlockedDeleteDialog anatomy with safe dismiss and deactivate actions', () => {
+    const html = renderToStaticMarkup(
+      <BlockedDeleteDialog
+        open
+        onOpenChange={() => {}}
+        title="Kategori tidak bisa dihapus"
+        description="Kategori ini masih dipakai oleh 12 transaksi."
+        onDeactivate={() => {}}
+      />,
+    )
+    const loadingHtml = renderToStaticMarkup(
+      <BlockedDeleteDialog
+        open
+        loading
+        onOpenChange={() => {}}
+        title="Kategori tidak bisa dihapus"
+        description="Kategori ini masih dipakai oleh 12 transaksi."
+        deactivateLabel="Arsipkan"
+        onDeactivate={() => {}}
+      />,
+    )
+
+    expect(html).toContain('role="alertdialog"')
+    expect(html).toContain('data-tone="warning"')
+    expect(html).toContain('data-slot="dialog-icon-ring"')
+    expect(html).toContain('Kategori tidak bisa dihapus')
+    expect(html).toContain('Kategori ini masih dipakai oleh 12 transaksi.')
+    expect(html).toContain('Tutup')
+    expect(html).toContain('Nonaktifkan')
+    expect(html).toContain('max-w-md')
+    expect(html).not.toContain('aria-label="Tutup dialog"')
+    expect(loadingHtml).toContain('Arsipkan')
+    expect(loadingHtml).toContain('aria-busy="true"')
   })
 
   it('renders Popover trigger and SSR-safe dialog content with Wise styling and render prop support', () => {
