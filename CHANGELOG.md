@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.1.44-beta.2](https://github.com/KangAbbad/fullstack-mvp-template/compare/v0.1.43-beta.2...v0.1.44-beta.2) (2027-01-01)
+
+
+### Bug Fixes
+
+* **web:** restore collapsed sidebar scroll, tooltips, active bar, and popover offset ([#110](https://github.com/KangAbbad/fullstack-mvp-template/issues/110)) ([c9bdd99](https://github.com/KangAbbad/fullstack-mvp-template/commit/c9bdd9955424696ff63c6914311056b70b3a757b)), refs [#109](https://github.com/KangAbbad/fullstack-mvp-template/issues/109)
+
 ## [0.1.43-beta.2](https://github.com/KangAbbad/fullstack-mvp-template/compare/v0.1.42-beta.2...v0.1.43-beta.2) (2027-01-01)
 
 
