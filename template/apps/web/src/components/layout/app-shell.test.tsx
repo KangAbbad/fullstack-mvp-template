@@ -131,7 +131,7 @@ describe('AppShell archetypes & SaasLanding', () => {
     expect(desktopHeaderHtml).not.toContain('pr-16')
   })
 
-  it('renders scroll fade overlays and slim scrollbar class on SidebarContent', () => {
+  it('renders scroll fade utilities and slim scrollbar class on SidebarContent', () => {
     mockIsMobile.mockReturnValue(false)
     const html = renderToStaticMarkup(
       <SidebarProvider>
@@ -143,11 +143,11 @@ describe('AppShell archetypes & SaasLanding', () => {
     expect(html).toContain('nav-items')
     expect(html).toContain('data-slot="sidebar-content"')
     expect(html).toContain('sidebar-scroll')
+    expect(html).toContain('scroll-fade-y')
+    expect(html).toContain('group-data-[collapsible=icon]:scroll-fade-none')
     expect(html).toContain('class="relative flex min-h-0 flex-1 flex-col"')
-    expect(html).toContain('bg-linear-to-b from-sidebar to-transparent')
-    expect(html).toContain('bg-linear-to-t from-sidebar via-sidebar/80 to-transparent')
-    expect(html).toContain('aria-hidden="true"')
-    expect(html).toContain('group-data-[collapsible=icon]:hidden')
+    expect(html).not.toContain('bg-linear-to-b from-sidebar to-transparent')
+    expect(html).not.toContain('bg-linear-to-t from-sidebar via-sidebar/80 to-transparent')
   })
 
   it('renders minimal archetype as a clean top-bar layout without sidebar', () => {

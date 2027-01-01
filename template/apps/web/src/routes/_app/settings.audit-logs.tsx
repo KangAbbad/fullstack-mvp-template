@@ -535,9 +535,11 @@ function AuditLogsSettingsPage() {
 function SnapshotSection({ title, data }: { title: string; data: Record<string, unknown> | null }) {
   const hasEntries = data !== null && Object.keys(data).length > 0
   const snapshotContent = hasEntries ? (
-    <pre className="max-h-56 overflow-auto rounded-xl border border-border bg-muted/40 p-3 font-mono text-sm leading-relaxed text-foreground">
-      {JSON.stringify(data, null, 2)}
-    </pre>
+    <div className="overflow-hidden rounded-xl border border-border bg-muted/40">
+      <pre className="max-h-56 scroll-fade-y overflow-auto p-3 font-mono text-sm leading-relaxed text-foreground">
+        {JSON.stringify(data, null, 2)}
+      </pre>
+    </div>
   ) : (
     <p className="rounded-xl border border-border bg-muted/30 px-3.5 py-2.5 text-sm text-muted-foreground">
       {auditCopy.noData}
@@ -579,7 +581,7 @@ function AuditSnapshotDrawer({
       changedFieldList.length > 0 ? (
         <section className="space-y-2">
           <h3 className="text-sm font-semibold text-foreground">{auditCopy.changesSummary}</h3>
-          <div className="overflow-x-auto rounded-xl border border-border">
+          <div className="overflow-hidden rounded-xl border border-border">
             <Table className="min-w-120">
               <TableHeader>
                 <TableRow>
