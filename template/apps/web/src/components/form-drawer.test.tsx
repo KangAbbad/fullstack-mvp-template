@@ -365,10 +365,33 @@ describe('FormDrawer', () => {
     expect(desktopHtml).toContain('Langkah 1 dari 2')
     expect(desktopHtml).toContain('Detail akun')
     expect(desktopHtml).toContain('Periksa informasi lengkap.')
-    expect(desktopHtml).toContain('aria-label="Tutup panel"')
+    expect(desktopHtml).not.toContain('aria-label="Tutup panel"')
     expect(desktopHtml).toContain('data-slot="drawer-body"')
     expect(desktopHtml).toContain('data-slot="drawer-footer"')
     expect(desktopHtml).toContain('form="acc-form"')
+
+    const overrideCloseHtml = withInlineDrawer(() =>
+      renderToStaticMarkup(
+        <FormDrawer
+          open
+          showCloseButton
+          title="Detail akun"
+          footer={<FormDrawerFooter formId="acc-form" submitLabel="Simpan" onCancel={() => {}} />}
+        >
+          <form id="acc-form">Konten</form>
+        </FormDrawer>,
+      ),
+    )
+    expect(overrideCloseHtml).toContain('aria-label="Tutup panel"')
+
+    const noFooterHtml = withInlineDrawer(() =>
+      renderToStaticMarkup(
+        <FormDrawer open title="Detail baca saja">
+          <p>Informasi detail</p>
+        </FormDrawer>,
+      ),
+    )
+    expect(noFooterHtml).toContain('aria-label="Tutup panel"')
 
     mockState.isMobile = true
     mockState.drawerCalls = []
@@ -442,5 +465,27 @@ describe('FormDrawer', () => {
       expect(html).toContain('Langkah 2 dari 2')
       expect(html).toContain('Form langkah kedua')
     }
+
+    mockState.isMobile = false
+    mockState.drawerCalls = []
+    mockState.contentCalls = []
+    const nestedWithFooterHtml = withInlineDrawer(() =>
+      renderToStaticMarkup(
+        <FormDrawer open title="Induk">
+          <NestedFormDrawer
+            open
+            title="Anak dengan footer"
+            footer={
+              <FormDrawerFooter formId="nested-form" submitLabel="Simpan" onCancel={() => {}} />
+            }
+          >
+            <form id="nested-form">Isi langkah kedua</form>
+          </NestedFormDrawer>
+        </FormDrawer>,
+      ),
+    )
+    // Parent has no footer -> keeps close button; nested drawer has footer -> omits redundant close button.
+    expect(nestedWithFooterHtml.match(/aria-label="Tutup panel"/g)).toHaveLength(1)
+    expect(nestedWithFooterHtml).toContain('form="nested-form"')
   })
 })

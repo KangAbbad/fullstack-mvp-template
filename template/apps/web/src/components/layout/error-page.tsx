@@ -304,10 +304,12 @@ export function ErrorPage({
           {resolvedMessage}
         </p>
         {trimmedDetail.length > 0 ? (
-          <details className="mt-5 w-full max-w-xl rounded-2xl border border-border bg-muted/60 text-left text-xs text-foreground backdrop-blur-xs dark:border-white/15 dark:bg-white/5 dark:text-white/85">
-            <summary className="px-4 py-2.5 font-medium select-none">{detailLabel}</summary>
+          <details className="mt-5 w-full max-w-xl rounded-2xl border border-border bg-muted/60 text-left text-sm text-foreground backdrop-blur-xs dark:border-white/15 dark:bg-white/5 dark:text-white/85">
+            <summary className="cursor-pointer px-4 py-2.5 font-medium select-none">
+              {detailLabel}
+            </summary>
             <div className="border-t border-border dark:border-white/10">
-              <pre className="max-h-48 scroll-fade-y overflow-auto px-4 py-3 font-mono text-xs leading-relaxed whitespace-pre-wrap">
+              <pre className="max-h-48 scroll-fade-y overflow-auto px-4 py-3 font-mono text-sm leading-relaxed whitespace-pre-wrap">
                 {trimmedDetail}
               </pre>
             </div>

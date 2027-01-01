@@ -19,7 +19,21 @@ import {
   resolveCountryByCode,
   type CountryDialCode,
 } from '@/lib/phone'
+import { appLocale } from '@/lib/login'
 import { cn } from '@/lib/utils'
+
+const phoneInputCopy = {
+  id: {
+    countryAriaLabel: 'Pilih kode negara',
+    searchPlaceholder: 'Cari negara atau kode...',
+    emptyCountryMessage: 'Negara tidak ditemukan.',
+  },
+  en: {
+    countryAriaLabel: 'Select country code',
+    searchPlaceholder: 'Search country or code...',
+    emptyCountryMessage: 'No country found.',
+  },
+} as const
 
 export type PhoneInputProps = Omit<
   InputHTMLAttributes<HTMLInputElement>,
@@ -67,9 +81,9 @@ export function PhoneInput({
   countryList = COUNTRY_DIAL_CODE_LIST,
   mode = 'multi',
   endAddon,
-  countryAriaLabel = 'Pilih kode negara',
-  searchPlaceholder = 'Cari negara atau kode...',
-  emptyCountryMessage = 'Negara tidak ditemukan.',
+  countryAriaLabel,
+  searchPlaceholder,
+  emptyCountryMessage,
   inputMode = 'tel',
   autoComplete = 'tel-national',
   disabled,
@@ -77,6 +91,10 @@ export function PhoneInput({
   onChange,
   ...props
 }: PhoneInputProps) {
+  const copy = phoneInputCopy[appLocale]
+  const resolvedCountryAriaLabel = countryAriaLabel ?? copy.countryAriaLabel
+  const resolvedSearchPlaceholder = searchPlaceholder ?? copy.searchPlaceholder
+  const resolvedEmptyCountryMessage = emptyCountryMessage ?? copy.emptyCountryMessage
   const [internalCountryCode, setInternalCountryCode] = useState(defaultCountryCode)
   const selectedCountry = resolveCountryByCode(countryCode ?? internalCountryCode, countryList)
   const countryOptionList = useMemo(() => countryList.map(toCountryOption), [countryList])
@@ -104,9 +122,9 @@ export function PhoneInput({
         value={selectedCountry.code}
         onValueChange={handleCountryChange}
         disabled={disabled}
-        aria-label={countryAriaLabel}
-        searchPlaceholder={searchPlaceholder}
-        emptyMessage={emptyCountryMessage}
+        aria-label={resolvedCountryAriaLabel}
+        searchPlaceholder={resolvedSearchPlaceholder}
+        emptyMessage={resolvedEmptyCountryMessage}
         className="h-10 gap-1 border-0 bg-transparent px-2.5 font-semibold tabular-nums hover:bg-accent focus-visible:ring-inset disabled:bg-transparent disabled:opacity-100 md:h-9"
         contentClassName="w-64 min-w-60"
       />
