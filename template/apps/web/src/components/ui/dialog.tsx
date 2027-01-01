@@ -128,32 +128,34 @@ function DialogIcon({
 
   if (!showRing) return badge
 
-  if (centered) {
-    return (
-      <div
-        data-slot="dialog-icon-ring"
-        className="relative flex size-16 shrink-0 items-center justify-center"
-      >
-        <div
-          data-slot="dialog-signal-pattern"
-          aria-hidden="true"
-          className="pointer-events-none absolute top-1/2 left-1/2 flex size-66 -translate-x-1/2 -translate-y-1/2 items-center justify-center [mask-image:radial-gradient(circle,black_42%,transparent_96%)] select-none"
-        >
-          <span className={cn('absolute size-16 rounded-full', styles.halo)} />
-          {signalRingSizes.map((ringSize, index) => (
-            <span
-              key={ringSize}
-              className={cn('absolute rounded-full border', ringSize, styles.rings[index])}
-            />
-          ))}
-        </div>
-        {badge}
-      </div>
-    )
-  }
-
   return (
-    <div data-slot="dialog-icon-ring" className={cn('shrink-0 rounded-full p-1.5', styles.halo)}>
+    <div
+      data-slot="dialog-icon-ring"
+      className={cn(
+        'relative flex shrink-0 items-center justify-center',
+        centered ? 'size-16' : 'size-12',
+      )}
+    >
+      <div
+        data-slot="dialog-signal-pattern"
+        aria-hidden="true"
+        className={cn(
+          'pointer-events-none absolute top-1/2 left-1/2 flex size-66 -translate-x-1/2 -translate-y-1/2 items-center justify-center select-none',
+          centered
+            ? '[mask-image:radial-gradient(circle,black_42%,transparent_96%)]'
+            : '[mask-image:radial-gradient(circle,black_38%,transparent_94%)]',
+        )}
+      >
+        <span
+          className={cn('absolute rounded-full', centered ? 'size-16' : 'size-14', styles.halo)}
+        />
+        {signalRingSizes.map((ringSize, index) => (
+          <span
+            key={ringSize}
+            className={cn('absolute rounded-full border', ringSize, styles.rings[index])}
+          />
+        ))}
+      </div>
       {badge}
     </div>
   )
@@ -192,7 +194,7 @@ function DialogInnerContent({
         data-slot="dialog-header"
         data-layout={layout}
         className={cn(
-          'relative flex shrink-0 gap-4 px-6 sm:px-7',
+          'relative flex shrink-0 gap-4 overflow-hidden px-6 sm:px-7',
           centered ? 'flex-col items-center pt-8 text-center sm:pt-9' : 'items-start pt-6 sm:pt-7',
           !centered && hasBody ? 'border-b border-border/60 pb-4' : 'pb-2',
         )}
