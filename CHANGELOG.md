@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.1.46-beta.2](https://github.com/KangAbbad/fullstack-mvp-template/compare/v0.1.45-beta.2...v0.1.46-beta.2) (2027-01-01)
+
+
+### Bug Fixes
+
+* **web:** align ErrorPage corner radii with rounded-tactile and sharp embedded container ([#121](https://github.com/KangAbbad/fullstack-mvp-template/issues/121)) ([62d7d84](https://github.com/KangAbbad/fullstack-mvp-template/commit/62d7d84b6925fcfd6e516f7a0a9e7919ebe5f0c4))
+
 ## [0.1.45-beta.2](https://github.com/KangAbbad/fullstack-mvp-template/compare/v0.1.44-beta.2...v0.1.45-beta.2) (2027-01-01)
 
 
