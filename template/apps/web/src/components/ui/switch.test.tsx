@@ -48,6 +48,16 @@ describe('Switch', () => {
     expect(html).toContain('custom-switch-class')
   })
 
+  it('applies destructive track styling when checked and invalid', () => {
+    const html = renderToStaticMarkup(<Switch checked aria-invalid aria-label="Invalid aktif" />)
+
+    expect(html).toContain('data-checked=""')
+    expect(html).toContain('aria-invalid="true"')
+    expect(html).toContain('aria-invalid:data-checked:bg-destructive')
+    expect(html).toContain('dark:aria-invalid:data-checked:bg-destructive')
+    expect(html).toContain('dark:aria-invalid:data-checked:border-destructive')
+  })
+
   it('composes cleanly with horizontal and responsive Field layouts', () => {
     const horizontalHtml = renderToStaticMarkup(
       <Field orientation="horizontal">
