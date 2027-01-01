@@ -10,6 +10,7 @@ import { DEFAULT_LOCALE } from '@starter/shared/locale'
 import { Toaster } from '@/components/ui/toast'
 import { appLocale } from '@/lib/login'
 import { cn } from '@/lib/utils'
+import { readStoredTheme } from '@/lib/theme'
 import { uiStore } from '@/stores/ui'
 import appCss from '@/styles/app.css?url'
 
@@ -46,20 +47,14 @@ function RootComponent() {
   )
 }
 
-const THEME_STORAGE_KEY = 'starter-app:theme'
-
 function RootDocument({ children }: { children: ReactNode }) {
   const theme = useSelector(uiStore.theme)
 
   useEffect(() => {
     if (typeof window === 'undefined') return
-    try {
-      const savedTheme = window.localStorage.getItem(THEME_STORAGE_KEY)
-      if (savedTheme === 'light' || savedTheme === 'dark') {
-        uiStore.theme.set(savedTheme)
-      }
-    } catch {
-      // Ignore storage access errors in restricted environments.
+    const savedTheme = readStoredTheme(window.localStorage)
+    if (savedTheme) {
+      uiStore.theme.set(savedTheme)
     }
   }, [])
 

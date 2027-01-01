@@ -13,3 +13,4 @@ template/apps/*/.dev.vars
 template/.env
 template/.env.local
 .eval-results/
+template/.antislop-pixel/
