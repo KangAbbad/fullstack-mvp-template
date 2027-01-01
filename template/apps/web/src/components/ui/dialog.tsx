@@ -57,33 +57,58 @@ type CachedDialogContent = {
   footer?: ReactNode
 }
 
-const toneStyles: Record<DialogTone, { halo: string; badge: string }> = {
+const toneStyles: Record<
+  DialogTone,
+  {
+    halo: string
+    badge: string
+    rings: readonly [string, string, string, string]
+  }
+> = {
   default: {
-    halo: 'bg-muted/60',
-    badge: 'bg-muted text-foreground ring-border',
+    halo: 'bg-muted/70',
+    badge: 'border-border bg-muted text-foreground',
+    rings: [
+      'border-foreground/15',
+      'border-foreground/10',
+      'border-foreground/7',
+      'border-foreground/4',
+    ],
   },
   info: {
-    halo: 'bg-info-soft/50',
-    badge: 'bg-info-soft text-info ring-info/20',
+    halo: 'bg-info-soft/70',
+    badge: 'border-info/25 bg-info-soft text-info',
+    rings: ['border-info/25', 'border-info/18', 'border-info/12', 'border-info/6'],
   },
   warning: {
-    halo: 'bg-warning-soft/50',
-    badge: 'bg-warning-soft text-warning ring-warning/20',
+    halo: 'bg-warning-soft/70',
+    badge: 'border-warning/25 bg-warning-soft text-warning',
+    rings: ['border-warning/30', 'border-warning/20', 'border-warning/14', 'border-warning/7'],
   },
   destructive: {
-    halo: 'bg-destructive-soft/50',
-    badge: 'bg-destructive-soft text-destructive ring-destructive/20',
+    halo: 'bg-destructive-soft/80',
+    badge: 'border-destructive/25 bg-destructive-soft text-destructive',
+    rings: [
+      'border-destructive/30',
+      'border-destructive/20',
+      'border-destructive/14',
+      'border-destructive/8',
+    ],
   },
 }
+
+const signalRingSizes = ['size-24', 'size-38', 'size-52', 'size-66'] as const
 
 function DialogIcon({
   icon,
   tone,
   showRing,
+  centered,
 }: {
   icon: ReactNode
   tone: DialogTone
   showRing: boolean
+  centered: boolean
 }) {
   const styles = toneStyles[tone]
   const badge = (
@@ -92,7 +117,8 @@ function DialogIcon({
       data-tone={tone}
       aria-hidden="true"
       className={cn(
-        'flex size-10 shrink-0 items-center justify-center rounded-tactile ring-1 [&_svg]:size-5',
+        'relative z-10 flex shrink-0 items-center justify-center rounded-full border [&_svg]:size-5',
+        centered ? 'size-12' : 'size-10',
         styles.badge,
       )}
     >
@@ -102,8 +128,32 @@ function DialogIcon({
 
   if (!showRing) return badge
 
+  if (centered) {
+    return (
+      <div
+        data-slot="dialog-icon-ring"
+        className="relative flex size-16 shrink-0 items-center justify-center"
+      >
+        <div
+          data-slot="dialog-signal-pattern"
+          aria-hidden="true"
+          className="pointer-events-none absolute top-1/2 left-1/2 flex size-66 -translate-x-1/2 -translate-y-1/2 items-center justify-center [mask-image:radial-gradient(circle,black_42%,transparent_96%)] select-none"
+        >
+          <span className={cn('absolute size-16 rounded-full', styles.halo)} />
+          {signalRingSizes.map((ringSize, index) => (
+            <span
+              key={ringSize}
+              className={cn('absolute rounded-full border', ringSize, styles.rings[index])}
+            />
+          ))}
+        </div>
+        {badge}
+      </div>
+    )
+  }
+
   return (
-    <div data-slot="dialog-icon-ring" className={cn('shrink-0 rounded-tactile p-1.5', styles.halo)}>
+    <div data-slot="dialog-icon-ring" className={cn('shrink-0 rounded-full p-1.5', styles.halo)}>
       {badge}
     </div>
   )
@@ -132,7 +182,9 @@ function DialogInnerContent({
 }) {
   const centered = layout === 'centered'
   const hasBody = Boolean(display.children)
-  const iconNode = icon ? <DialogIcon icon={icon} tone={tone} showRing={showIconRing} /> : null
+  const iconNode = icon ? (
+    <DialogIcon icon={icon} tone={tone} showRing={showIconRing} centered={centered} />
+  ) : null
 
   return (
     <>
@@ -140,13 +192,13 @@ function DialogInnerContent({
         data-slot="dialog-header"
         data-layout={layout}
         className={cn(
-          'relative flex shrink-0 gap-4 px-6 pt-6 sm:px-7 sm:pt-7',
-          centered ? 'flex-col items-center text-center' : 'items-start',
+          'relative flex shrink-0 gap-4 px-6 sm:px-7',
+          centered ? 'flex-col items-center pt-8 text-center sm:pt-9' : 'items-start pt-6 sm:pt-7',
           !centered && hasBody ? 'border-b border-border/60 pb-4' : 'pb-2',
         )}
       >
         {iconNode}
-        <div className={cn('min-w-0 space-y-1.5', !centered && 'flex-1')}>
+        <div className={cn('relative z-10 min-w-0 space-y-1.5', !centered && 'flex-1')}>
           <h2
             id={titleId}
             className={cn(
@@ -162,13 +214,16 @@ function DialogInnerContent({
             </p>
           ) : null}
         </div>
-        {role === 'dialog' ? (
+        {role === 'dialog' && !display.footer ? (
           <Button
             type="button"
             variant="outline"
             size="icon"
             aria-label="Tutup dialog"
-            className={cn('shrink-0', centered && 'absolute top-3 right-3 sm:top-4 sm:right-4')}
+            className={cn(
+              'relative z-10 shrink-0',
+              centered && 'absolute top-3 right-3 sm:top-4 sm:right-4',
+            )}
             onClick={onClose}
           >
             <XIcon className="size-4" aria-hidden="true" />
@@ -491,7 +546,7 @@ export function ConfirmDeleteDialog({
   const resolvedConfirmLabel = resolveConfirmLabel(confirmLabel, title)
   const confirmButtonText = loading ? 'Menghapus...' : resolvedConfirmLabel
   const amountSummaryNode = formattedAmount ? (
-    <p className="shrink-0 font-display text-base font-bold tracking-[-0.02em] text-foreground tabular-nums">
+    <p className="font-display text-lg font-bold tracking-[-0.02em] text-foreground tabular-nums">
       {formattedAmount}
     </p>
   ) : null
@@ -535,7 +590,7 @@ export function ConfirmDeleteDialog({
       <div className="space-y-4">
         <div className="rounded-tactile border border-border/60 bg-muted/40 px-4 py-3.5">
           <span className="sr-only">Ringkasan penghapusan</span>
-          <div className="flex items-center justify-between gap-3">
+          <div className="flex flex-col gap-1">
             <p className="min-w-0 text-sm leading-snug font-semibold break-words text-foreground">
               {itemName}
             </p>

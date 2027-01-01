@@ -376,17 +376,35 @@ describe('UI Design System components', () => {
       </Dialog>,
     )
 
+    const footerDialogHtml = renderToStaticMarkup(
+      <Dialog
+        open
+        onOpenChange={() => {}}
+        title="Ringkasan"
+        tone="info"
+        icon={<WalletIcon />}
+        footer={<Button variant="outline">Tutup</Button>}
+      >
+        <p>Isi ringkasan</p>
+      </Dialog>,
+    )
+
     expect(centeredHtml).toContain('data-slot="dialog-icon"')
     expect(centeredHtml).toContain('data-tone="warning"')
     expect(centeredHtml).toContain('data-slot="dialog-icon-ring"')
+    expect(centeredHtml).toContain('data-slot="dialog-signal-pattern"')
     expect(centeredHtml).toContain('data-layout="centered"')
     expect(centeredHtml).toContain('text-center')
     expect(centeredHtml).not.toContain('aria-label="Tutup dialog"')
 
     expect(ringlessHtml).toContain('data-tone="info"')
     expect(ringlessHtml).not.toContain('data-slot="dialog-icon-ring"')
+    expect(ringlessHtml).not.toContain('data-slot="dialog-signal-pattern"')
     expect(ringlessHtml).toContain('data-layout="default"')
     expect(ringlessHtml).toContain('aria-label="Tutup dialog"')
+
+    expect(footerDialogHtml).not.toContain('aria-label="Tutup dialog"')
+    expect(footerDialogHtml).toContain('Tutup')
 
     expect(plainHtml).not.toContain('data-slot="dialog-icon"')
     expect(plainHtml).toContain('data-slot="dialog-body"')
@@ -448,7 +466,10 @@ describe('UI Design System components', () => {
 
     expect(anatomyHtml).toContain('data-tone="destructive"')
     expect(anatomyHtml).toContain('data-slot="dialog-icon-ring"')
+    expect(anatomyHtml).toContain('data-slot="dialog-signal-pattern"')
     expect(anatomyHtml).toContain('Ringkasan penghapusan')
+    expect(anatomyHtml).toContain('flex flex-col gap-1')
+    expect(anatomyHtml).not.toContain('flex items-center justify-between gap-3')
     expect(anatomyHtml).toContain('Operasional')
     expect(anatomyHtml).toContain('Item di atas akan dihapus permanen.')
     expect(anatomyHtml).not.toContain('Rp')
