@@ -337,6 +337,18 @@ export async function runUiCapture({
       captured.push({ route: routePath, file: dest, theme: 'light' })
       console.log(`Captured ${fileName} <- ${publicPage.url()}`)
     }
+    // Also capture 404 in dark mode to verify obsidian dashed-wave theme parity
+    await publicPage.evaluate(() => {
+      window.localStorage.setItem('starter-app:theme', 'dark')
+    })
+    await publicPage.goto(`${baseUrl}/not-found-preview`, { waitUntil: 'load' })
+    await publicPage.locator('h1, main').first().waitFor({ timeout: 10_000 })
+    await publicPage.evaluate(() => document.fonts.ready)
+    await publicPage.waitForTimeout(450)
+    const darkNotFoundDest = join(resolvedOutDir, 'not-found-dark.png')
+    await publicPage.screenshot({ path: darkNotFoundDest, fullPage: true })
+    captured.push({ route: '/not-found-preview', file: darkNotFoundDest, theme: 'dark' })
+    console.log(`Captured not-found-dark.png <- ${publicPage.url()} (dark)`)
     await publicContext.close()
 
     // 2. Onboarding routes (authenticated session without an organization)

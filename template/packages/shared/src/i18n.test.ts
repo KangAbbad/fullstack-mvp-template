@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { AppLocaleSchema, getMessages, resolveLocale } from './i18n'
+import { AppLocaleSchema, HTTP_ERROR_STATUS_LIST, getMessages, resolveLocale } from './i18n'
 
 function keys(obj: object, prefix = ''): string[] {
   return Object.entries(obj).flatMap(([k, v]) =>
@@ -81,5 +81,37 @@ describe('i18n', () => {
       expect(enOnboarding[k].trim().length).toBeGreaterThan(0)
       expect(enOnboarding[k]).not.toBe(idOnboarding[k])
     }
+  })
+
+  it('covers HTTP error status, fallback, and action copy for id and en', () => {
+    const expectedStatuses = [400, 401, 403, 404, 408, 429, 500, 502, 503, 504] as const
+    expect(HTTP_ERROR_STATUS_LIST).toEqual(expectedStatuses)
+
+    const actionKeys = [
+      'backToHome',
+      'backToDashboard',
+      'retry',
+      'reloadPage',
+      'backToLogin',
+      'goBack',
+    ] as const
+
+    for (const locale of ['id', 'en'] as const) {
+      const { errors } = getMessages(locale)
+      for (const actionKey of actionKeys) {
+        expect(errors.actions[actionKey].trim().length).toBeGreaterThan(0)
+      }
+      for (const status of HTTP_ERROR_STATUS_LIST) {
+        const key = String(status) as keyof typeof errors.statuses
+        expect(errors.statuses[key].title.trim().length).toBeGreaterThan(0)
+        expect(errors.statuses[key].message.trim().length).toBeGreaterThan(0)
+      }
+      expect(errors.fallback.title.trim().length).toBeGreaterThan(0)
+      expect(errors.fallback.message.trim().length).toBeGreaterThan(0)
+    }
+
+    expect(getMessages('en').errors.statuses['404'].title).not.toBe(
+      getMessages('id').errors.statuses['404'].title,
+    )
   })
 })
