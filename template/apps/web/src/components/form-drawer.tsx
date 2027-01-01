@@ -65,6 +65,8 @@ export type FormDrawerProps = {
   initialFocusRef?: RefObject<HTMLElement | null>
   children?: ReactNode
   footer?: ReactNode
+  /** Explicitly show or hide the top-right close button. Defaults to hiding when `footer` is provided. */
+  showCloseButton?: boolean
   className?: string
 }
 
@@ -87,11 +89,13 @@ export function FormDrawer({
   initialFocusRef,
   children,
   footer,
+  showCloseButton,
   className,
 }: FormDrawerProps) {
   const isMobile = useIsMobile()
   const { swipeDirection, showSwipeHandle } = resolveDrawerBehavior(isMobile)
   const copy = drawerCopy[appLocale]
+  const shouldShowCloseButton = showCloseButton ?? !footer
 
   return (
     <Drawer
@@ -130,19 +134,21 @@ export function FormDrawer({
             </DrawerTitle>
             {description ? <DrawerDescription>{description}</DrawerDescription> : null}
           </div>
-          <DrawerClose
-            render={
-              <Button
-                type="button"
-                variant="outline"
-                size="icon"
-                aria-label={copy.close}
-                className="size-10 shrink-0"
-              >
-                <XIcon className="size-4" aria-hidden="true" />
-              </Button>
-            }
-          />
+          {shouldShowCloseButton ? (
+            <DrawerClose
+              render={
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="icon"
+                  aria-label={copy.close}
+                  className="size-10 shrink-0"
+                >
+                  <XIcon className="size-4" aria-hidden="true" />
+                </Button>
+              }
+            />
+          ) : null}
         </DrawerHeader>
         {children ? (
           <div
