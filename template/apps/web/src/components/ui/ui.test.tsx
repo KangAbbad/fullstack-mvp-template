@@ -267,8 +267,15 @@ describe('UI Design System components', () => {
       />,
     )
     const dialogHtml = renderToStaticMarkup(
-      <Dialog open onOpenChange={() => {}} title="Tambah akun">
-        <p>Isi form akun</p>
+      <Dialog
+        open
+        role="alertdialog"
+        onOpenChange={() => {}}
+        title="Sesi hampir berakhir"
+        description="Simpan pekerjaan Anda sebelum keluar otomatis."
+        footer={<Button>Tetap masuk</Button>}
+      >
+        <p>Sesi akan berakhir dalam 5 menit.</p>
       </Dialog>,
     )
     const confirmHtml = renderToStaticMarkup(
@@ -298,9 +305,12 @@ describe('UI Design System components', () => {
     expect(noticeHtml).toContain('Saldo kas diperbarui otomatis.')
     expect(noticeHtml).toContain('Tutup')
 
-    expect(dialogHtml).toContain('role="dialog"')
-    expect(dialogHtml).toContain('Tambah akun')
-    expect(dialogHtml).toContain('Isi form akun')
+    expect(dialogHtml).toContain('role="alertdialog"')
+    expect(dialogHtml).toContain('Sesi hampir berakhir')
+    expect(dialogHtml).toContain('Simpan pekerjaan Anda sebelum keluar otomatis.')
+    expect(dialogHtml).toContain('Sesi akan berakhir dalam 5 menit.')
+    expect(dialogHtml).toContain('Tetap masuk')
+    expect(dialogHtml).not.toContain('aria-label="Tutup dialog"')
 
     expect(confirmHtml).toContain('role="alertdialog"')
     expect(confirmHtml).toContain('Ringkasan penghapusan')
