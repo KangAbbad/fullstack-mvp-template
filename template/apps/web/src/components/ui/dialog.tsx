@@ -446,7 +446,7 @@ export function Dialog({
         <DialogPrimitive.Backdrop
           data-slot="dialog-overlay"
           className={cn(
-            'fixed inset-0 z-50 bg-foreground/50 duration-100 motion-reduce:animate-none data-open:animate-in data-open:fade-in-0 data-closed:animate-out data-closed:fade-out-0',
+            'fixed inset-0 z-50 bg-foreground/50 duration-100 supports-backdrop-filter:backdrop-blur-xs data-open:animate-in data-open:fade-in-0 data-closed:animate-out data-closed:fade-out-0',
             role === 'dialog' && 'cursor-pointer',
           )}
         />
@@ -458,7 +458,7 @@ export function Dialog({
             aria-describedby={description ? descriptionId : undefined}
             initialFocus={initialFocusRef}
             className={cn(
-              'relative flex max-h-[90svh] w-full max-w-125 flex-col overflow-hidden rounded-tactile border border-border bg-card text-card-foreground shadow-[0_24px_56px_rgba(14,15,12,0.18)] duration-100 outline-none motion-reduce:animate-none data-open:animate-in data-open:fade-in-0 data-open:zoom-in-95 data-closed:animate-out data-closed:fade-out-0 data-closed:zoom-out-95',
+              'relative flex max-h-[90svh] w-full max-w-125 flex-col overflow-hidden rounded-tactile border border-border bg-card text-card-foreground shadow-[0_24px_56px_rgba(14,15,12,0.18)] duration-100 outline-none data-open:animate-in data-open:fade-in-0 data-open:zoom-in-95 data-closed:animate-out data-closed:fade-out-0 data-closed:zoom-out-95',
               className,
             )}
           >

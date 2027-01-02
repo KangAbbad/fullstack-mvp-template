@@ -19,6 +19,14 @@ import {
 import { shellCopy } from '@/components/layout/shell-copy'
 import { Button } from '@/components/ui/button'
 import { Separator } from '@/components/ui/separator'
+import {
+  Sheet,
+  SheetClose,
+  SheetContent,
+  SheetDescription,
+  SheetHeader,
+  SheetTitle,
+} from '@/components/ui/sheet'
 import { Tooltip } from '@/components/ui/tooltip'
 import { useIsMobile } from '@/hooks/use-mobile'
 import { cn } from '@/lib/utils'
@@ -192,28 +200,6 @@ export function Sidebar({
   ...props
 }: SidebarProps) {
   const { isMobile, state, openMobile, setOpenMobile, triggerRef } = useSidebar()
-  const mobileSheetRef = useRef<HTMLElement | null>(null)
-
-  useEffect(() => {
-    if (!isMobile || !openMobile) return
-
-    const triggerEl = triggerRef.current
-    const closeMobileSidebarOnEscape = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') {
-        setOpenMobile(false)
-      }
-    }
-
-    document.addEventListener('keydown', closeMobileSidebarOnEscape)
-    mobileSheetRef.current?.focus()
-
-    return () => {
-      document.removeEventListener('keydown', closeMobileSidebarOnEscape)
-      if (triggerEl && triggerEl.isConnected) {
-        triggerEl.focus()
-      }
-    }
-  }, [isMobile, openMobile, setOpenMobile, triggerRef])
 
   if (collapsible === 'none') {
     return (
@@ -232,45 +218,45 @@ export function Sidebar({
   }
 
   if (isMobile) {
-    if (!openMobile) return null
     return (
-      <div className="fixed inset-0 z-50 md:hidden">
-        <div
-          aria-hidden="true"
-          className="fixed inset-0 animate-in cursor-pointer bg-foreground/50 backdrop-blur-[2px] duration-200 fade-in-0 motion-reduce:animate-none"
-          onClick={() => setOpenMobile(false)}
-        />
-        <aside
-          ref={mobileSheetRef}
+      <Sheet open={openMobile} onOpenChange={setOpenMobile}>
+        <SheetContent
           id="app-sidebar"
-          role="dialog"
-          aria-modal="true"
+          side={side}
+          showCloseButton={false}
+          finalFocus={triggerRef}
           aria-label="Navigasi utama"
-          tabIndex={-1}
           data-sidebar="sidebar"
           data-slot="sidebar"
           data-mobile="true"
           className={cn(
-            'fixed inset-y-0 left-0 z-50 flex w-(--sidebar-width) max-w-[85vw] animate-in flex-col border-r border-sidebar-border bg-sidebar text-sidebar-foreground shadow-[0_24px_56px_rgba(14,15,12,0.18)] duration-200 fade-in-0 outline-none slide-in-from-left motion-reduce:animate-none',
+            'w-(--sidebar-width) max-w-[85vw] border-sidebar-border bg-sidebar p-0 text-sidebar-foreground shadow-[0_24px_56px_rgba(14,15,12,0.18)] outline-none data-[side=left]:w-(--sidebar-width) data-[side=right]:w-(--sidebar-width) md:hidden',
             className,
           )}
           style={{ '--sidebar-width': SIDEBAR_WIDTH_MOBILE } as CSSProperties}
         >
+          <SheetHeader className="sr-only">
+            <SheetTitle>Navigasi utama</SheetTitle>
+            <SheetDescription>Menu navigasi utama aplikasi.</SheetDescription>
+          </SheetHeader>
           <div className="absolute top-3 right-3 z-10">
-            <Button
-              type="button"
-              variant="ghost"
-              size="icon"
-              aria-label="Tutup menu"
-              className="size-11 rounded-4xl"
-              onClick={() => setOpenMobile(false)}
+            <SheetClose
+              render={
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="icon"
+                  aria-label="Tutup menu"
+                  className="size-11 rounded-4xl"
+                />
+              }
             >
               <XIcon className="size-5" aria-hidden="true" />
-            </Button>
+            </SheetClose>
           </div>
           <div className="flex h-full w-full flex-col overflow-hidden">{children}</div>
-        </aside>
-      </div>
+        </SheetContent>
+      </Sheet>
     )
   }
 
@@ -485,7 +471,7 @@ export function SidebarGroupLabel({
         'data-slot': 'sidebar-group-label',
         'data-sidebar': 'group-label',
         className: cn(
-          'flex h-7 shrink-0 items-center px-5 text-sm font-semibold text-muted-foreground transition-[margin,opacity] duration-200 ease-linear motion-reduce:transition-none',
+          'flex h-7 shrink-0 items-center px-5 text-sm font-semibold text-muted-foreground transition-[margin,opacity] duration-200 ease-linear',
           'group-data-[collapsible=icon]:pointer-events-none group-data-[collapsible=icon]:-mt-8 group-data-[collapsible=icon]:opacity-0',
           className,
         ),
@@ -529,7 +515,7 @@ export function SidebarMenuItem({ className, ...props }: ComponentProps<'li'>) {
 }
 
 const sidebarMenuButtonVariants = cva(
-  'peer/menu-button flex w-full cursor-pointer items-center gap-3.5 overflow-hidden rounded-none border-r-[3px] border-r-transparent px-5 text-left text-sm font-medium text-sidebar-foreground/75 transition-[width,height,padding,color,background-color,border-color] duration-200 ease-linear outline-none group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:gap-0 group-data-[collapsible=icon]:px-0 group-data-[collapsible=icon]:pl-[3px] hover:bg-sidebar-accent/70 hover:text-sidebar-foreground focus-visible:ring-2 focus-visible:ring-sidebar-ring disabled:pointer-events-none disabled:cursor-not-allowed disabled:opacity-50 data-[active=true]:border-r-sidebar-primary data-[active=true]:bg-sidebar-accent data-[active=true]:font-semibold data-[active=true]:text-sidebar-foreground motion-reduce:transition-none [&>svg]:size-5 [&>svg]:shrink-0 [&>svg]:text-sidebar-foreground/65 data-[active=true]:[&>svg]:text-sidebar-primary',
+  'peer/menu-button flex w-full cursor-pointer items-center gap-3.5 overflow-hidden rounded-none border-r-[3px] border-r-transparent px-5 text-left text-sm font-medium text-sidebar-foreground/75 transition-[width,height,padding] outline-none group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:gap-0 group-data-[collapsible=icon]:px-0 group-data-[collapsible=icon]:pl-[3px] hover:bg-sidebar-accent/70 hover:text-sidebar-foreground focus-visible:ring-2 focus-visible:ring-sidebar-ring disabled:pointer-events-none disabled:cursor-not-allowed disabled:opacity-50 data-[active=true]:border-r-sidebar-primary data-[active=true]:bg-sidebar-accent data-[active=true]:font-semibold data-[active=true]:text-sidebar-foreground [&>svg]:size-5 [&>svg]:shrink-0 [&>svg]:text-sidebar-foreground/65 data-[active=true]:[&>svg]:text-sidebar-primary',
   {
     variants: {
       size: {
